@@ -182,6 +182,57 @@ test("playlists page setlists before all curated categories, deduplicating categ
   assert.deepEqual(h.writes, []);
 });
 
+for (const title of ["title", "caption"]) {
+  for (const richFirst of [true, false]) {
+    test(`curated duplicates merge summaries (${title}, rich first: ${richFirst})`, async () => {
+      const { source, h, state } = fixture();
+      await signIn(source, h);
+      const rich = `<playlist id="9" nb_items="51" image_id="cover-9" ${title === "title" ? 'title="Fixture curated"' : ""}>${title === "caption" ? "<caption>Fixture curated</caption>" : ""}<description>Fixture description</description></playlist>`;
+      const sparse = '<playlist id="9"/>';
+      h.calls.length = 0;
+      h.queue.push(
+        response("<setlists/>"),
+        response(`<playlists total="1">${richFirst ? rich : sparse}</playlists>`),
+        response(`<playlists total="1">${richFirst ? sparse : rich}</playlists>`),
+        response('<playlists total="1"><playlist id="9"/></playlists>'),
+      );
+      const listed = await source.playlists({});
+      const summary = {
+        id: "pl:9",
+        name: "Fixture curated",
+        description: "Fixture description",
+        artwork: {
+          url: "https://cdnaws.recis.io/i/api/cover-9/sq250.jpg",
+          headers: {},
+          expires_at: null,
+        },
+        track_count: 51,
+      };
+      assert.deepEqual(
+        h.calls.slice(1).map((wire) => new URL(wire.url).searchParams.get("cat")),
+        ["popularity", "theme", "news"],
+      );
+      assert.deepEqual(listed, { items: [summary], next_cursor: null });
+      assert.deepEqual(state.curated.get("pl:9"), summary);
+      h.queue.push(
+        response(`<list>${refs(ids(50))}</list>`),
+        response(ids(50).map((id) => song(id)).join("")),
+      );
+      const first = await source["playlist.tracks"]({ playlist_id: "pl:9" });
+      assert.deepEqual(first.playlist, summary);
+      assert.ok(first.next_cursor);
+      h.queue.push(response('<list><song id="51"/></list>'), response(song("51")));
+      const second = await source["playlist.tracks"]({
+        playlist_id: "pl:9",
+        cursor: first.next_cursor,
+      });
+      assert.deepEqual(second.playlist, summary);
+      assert.deepEqual(second.items.map((track) => track.id), ["51"]);
+      assert.equal(second.next_cursor, null);
+    });
+  }
+}
+
 for (const playlist_id of ["setlist:9", "pl:9"]) {
   test(`${playlist_id} tracks traverse multiple pages with summary and no writes`, async () => {
     const { source, h } = fixture();

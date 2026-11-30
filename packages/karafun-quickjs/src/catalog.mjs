@@ -161,8 +161,19 @@ export function createCatalog(getHost, state, auth) {
     const list = child(xml, "playlists");
     if (!list) fail("invalid_response");
     const raw = children(list, "playlist");
-    const items = raw.map(node => toPlaylist(node, "pl"));
-    for (const playlist of items) state.curated.set(playlist.id, playlist);
+    const items = raw.map(node => {
+      const playlist = toPlaylist(node, "pl");
+      const existing = state.curated.get(playlist.id);
+      if (!existing) {
+        state.curated.set(playlist.id, playlist);
+        return playlist;
+      }
+      // Keep the canonical object shared with pending playlist pages.
+      if (existing.name === "KaraFun playlist") existing.name = playlist.name;
+      for (const field of ["description", "artwork", "track_count"])
+        existing[field] ??= playlist[field];
+      return existing;
+    });
     return { items, offset: nextOffset(list, offset, raw.length) };
   }
   async function curatedSummary(id) {

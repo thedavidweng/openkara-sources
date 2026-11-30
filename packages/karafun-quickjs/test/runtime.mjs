@@ -146,8 +146,8 @@ async function run() {
     ok(
       '<list><setlist id="9"><caption>Fixture setlist</caption><items><song><id>1</id></song></items></setlist></list>',
     ),
-    ok('<playlists total="1"><playlist id="8" title="Fixture curated"/></playlists>'),
-    ok('<playlists total="0"/>'),
+    ok('<playlists total="1"><playlist id="8" title="Fixture curated" image_id="cover-8" nb_items="2"><description>Fixture description</description></playlist></playlists>'),
+    ok('<playlists total="1"><playlist id="8"/></playlists>'),
     ok('<playlists total="0"/>'),
   );
   const playlists = await fixture.playlists({});
@@ -162,8 +162,19 @@ async function run() {
     (await fixture["playlist.tracks"]({ playlist_id: "setlist:9" })).playlist.name ===
       "Fixture setlist",
   );
-  queue.push(ok('<list total="1"><song id="2"/></list>'), ok(song("2")));
-  check((await fixture["playlist.tracks"]({ playlist_id: "pl:8" })).items[0].id === "2");
+  const curated = playlists.items[1];
+  check(curated.name === "Fixture curated" && curated.description === "Fixture description");
+  check(curated.artwork.url.endsWith("/cover-8/sq250.jpg") && curated.track_count === 2);
+  queue.push(ok('<list total="2"><song id="2"/></list>'), ok(song("2")));
+  const curatedFirst = await fixture["playlist.tracks"]({ playlist_id: "pl:8" });
+  check(curatedFirst.items[0].id === "2" && curatedFirst.next_cursor);
+  check(JSON.stringify(curatedFirst.playlist) === JSON.stringify(curated));
+  queue.push(ok('<list total="2"><song id="3"/></list>'), ok(song("3")));
+  const curatedNext = await fixture["playlist.tracks"]({
+    playlist_id: "pl:8", cursor: curatedFirst.next_cursor,
+  });
+  check(curatedNext.items[0].id === "3" && curatedNext.next_cursor === null);
+  check(JSON.stringify(curatedNext.playlist) === JSON.stringify(curated));
   let container;
   for (const [kind, count] of [["two", 2], ["solo", 3], ["duet", 4]]) {
     const built = kitContainer(openkara.encoding.utf8Encode, songXml(kind));
