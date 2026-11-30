@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { children, descendants, valueOf } from "./xml.mjs";
+import { child, children, descendants, valueOf } from "./xml.mjs";
 import { fail } from "./errors.mjs";
 
 const escape = (text) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;")
@@ -12,10 +12,13 @@ function timestamp(text) {
 const clock = (ms) => `${String(Math.floor(ms / 3600000)).padStart(2, "0")}:${String(Math.floor(ms / 60000) % 60).padStart(2, "0")}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}.${String(ms % 1000).padStart(3, "0")}`;
 
 function timedLine(line, mapping) {
-  const words = children(line, "word").map(word => children(word, "syllabe").map(s => ({
-    start: timestamp(valueOf(s, "start")), end: timestamp(valueOf(s, "end")),
-    text: valueOf(s, "text"),
-  })).filter(s => s.text)).filter(word => word.length);
+  const words = children(line, "word").map(word => children(word, "syllabe").map(s => {
+    if (!child(s, "start") && !child(s, "end")) return null;
+    return {
+      start: timestamp(valueOf(s, "start")), end: timestamp(valueOf(s, "end")),
+      text: valueOf(s, "text"),
+    };
+  }).filter(s => s?.text)).filter(word => word.length);
   const tokens = words.flatMap((word, i) => word.map((token, j) => ({
     ...token, text: token.text + (j === word.length - 1 && i < words.length - 1 ? " " : ""),
   })));
@@ -32,8 +35,14 @@ const spans = (tokens) => tokens.map(t => `<span begin="${clock(t.start)}" end="
 
 export function lyricsFrom(xml, stems) {
   const leads = stems.filter(s => s.role === "lead_vocal"), assigned = new Set(), mapping = new Map();
+  const tracks = descendants(xml, "kfntrack");
+  for (const track of tracks) {
+    if (track.attributes.id === "10") continue;
+    const lead = leads.find(s => s.entry_id === Number(track.attributes.file_index));
+    if (lead) assigned.add(lead.entry_id);
+  }
   const agents = [];
-  for (const track of descendants(xml, "kfntrack")) {
+  for (const track of tracks) {
     const { id, file_index, caption } = track.attributes;
     const file = stems.find(s => s.entry_id === Number(file_index));
     if (id === "10" || file?.role === "backing_vocal") {
@@ -52,13 +61,14 @@ export function lyricsFrom(xml, stems) {
     children(page, "line").map(line => timedLine(line, mapping.get(page.attributes.kfntrackid))).filter(Boolean));
   if (!lines.length) return null;
   const primary = lines.filter(line => !line.backing);
+  const dedicated = [];
   for (const bg of lines.filter(line => line.backing)) {
     const target = primary.find(line => line.start <= bg.start && line.end > bg.start);
     if (target) { target.bg.push(...bg.tokens); target.end = Math.max(target.end, bg.end); }
-    else primary.push(bg);
+    else dedicated.push(bg);
   }
-  primary.sort((a, b) => a.start - b.start);
-  const body = primary.map(line => {
+  const display = [...primary, ...dedicated].sort((a, b) => a.start - b.start);
+  const body = display.map(line => {
     // Dedicated backing lines need display text as well as x-bg timed tokens.
     const content = line.backing
       ? `${escape(line.tokens.map(t => t.text).join(""))}<span ttm:role="x-bg">${spans(line.tokens)}</span>`

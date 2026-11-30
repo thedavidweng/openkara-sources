@@ -7,6 +7,7 @@ export function createState() {
     epoch: 0,
     cursors: new Map(),
     xmlCache: new Map(),
+    curated: new Map(),
   };
 }
 export function reset(state, status = "signed_out") {
@@ -16,4 +17,5 @@ export function reset(state, status = "signed_out") {
   state.challenge = null;
   state.cursors.clear();
   state.xmlCache.clear();
+  state.curated.clear();
 }

@@ -78,7 +78,6 @@ export function createAuth(getHost, state) {
   };
   const known = (id) => {
     if (!id || state.challenge?.id !== id) {
-      reset(state);
       fail("challenge_expired");
     }
     return state.challenge;
@@ -214,18 +213,13 @@ export function createAuth(getHost, state) {
         current(epoch);
         commit(state, result);
         return state.session;
-      } catch (error) {
+      } catch {
         current(epoch);
-        if (
-          ["authentication_required", "session_expired"].includes(error.code)
-        ) {
-          reset(state, "expired");
-          fail(
-            "session_expired",
-            "KaraFun rejected the saved sign-in. Sign in again.",
-          );
-        }
-        throw error;
+        reset(state, "expired");
+        fail(
+          "session_expired",
+          "KaraFun rejected the saved sign-in. Sign in again.",
+        );
       }
     },
   };

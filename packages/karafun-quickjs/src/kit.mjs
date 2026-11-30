@@ -71,18 +71,19 @@ export async function readKit(host, url, current) {
     position += 5;
   }
   const xmlSize = directory.get(1);
-  if (!xmlSize || xmlSize > MAX_XML) invalid();
-  const xml = new Uint8Array(xmlSize), intervals = [];
+  const minimumSize = 4 + 14 * directory.size + [...directory.values()].reduce((sum, size) => sum + size, 0);
+  if (!xmlSize || xmlSize > MAX_XML || minimumSize > total) invalid();
+  const xml = new Uint8Array(xmlSize), written = new Map();
   let received = 0;
   for (let chunks = 0; received < xmlSize; chunks++) {
     if (chunks >= 4096) invalid();
     const header = await read(position, 9), id = header[0],
       size = u32(header, 1), offset = u32(header, 5);
-    if (!directory.has(id) || !size || offset + size > directory.get(id) ||
+    if (!directory.has(id) || !size || offset !== (written.get(id) ?? 0) ||
+        offset + size > directory.get(id) ||
         position + 9 + size > total) invalid();
+    written.set(id, offset + size);
     if (id === 1) {
-      if (intervals.some(([start, end]) => offset < end && offset + size > start)) invalid();
-      intervals.push([offset, offset + size]);
       xml.set(await read(position + 9, size), offset);
       received += size;
     }

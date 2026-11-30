@@ -148,11 +148,35 @@ export function createCatalog(getHost, state, auth) {
     const ids = listings.map(idOf),
       found = await hydrate(ids, listings);
     const next = nextOffset(list, offset, raw.length);
+    if (playlist) playlist = { ...playlist, track_count: count(list.attributes.total) ?? playlist.track_count };
     return {
-      ...(playlist ? { playlist: { ...playlist, track_count: count(list.attributes.total) } } : {}),
+      ...(playlist ? { playlist } : {}),
       items: ids.map((id) => found.get(id) ?? missingTrack(id)),
-      next_cursor: cursor(method, key, next === null ? null : { offset: next, seen: [...seen] }),
+      next_cursor: cursor(method, key, next === null ? null : { offset: next, seen: [...seen], ...(playlist ? { playlist } : {}) }),
     };
+  }
+
+  async function curatedPage(category, offset) {
+    const xml = await auth.api("/playlist/list", { cat: category, limit: PAGE, offset });
+    const list = child(xml, "playlists");
+    if (!list) fail("invalid_response");
+    const raw = children(list, "playlist");
+    const items = raw.map(node => toPlaylist(node, "pl"));
+    for (const playlist of items) state.curated.set(playlist.id, playlist);
+    return { items, offset: nextOffset(list, offset, raw.length) };
+  }
+  async function curatedSummary(id) {
+    if (state.curated.has(id)) return state.curated.get(id);
+    for (const category of CATEGORIES) {
+      let offset = 0;
+      for (let page = 0; page < 20; page++) {
+        const result = await curatedPage(category, offset);
+        if (state.curated.has(id)) return state.curated.get(id);
+        if (result.offset === null) break;
+        offset = result.offset;
+      }
+    }
+    fail("not_found");
   }
 
   async function initialPlaylists() {
@@ -189,22 +213,14 @@ export function createCatalog(getHost, state, auth) {
     const seen = new Set(next.seen);
     // Keep one item of lookahead so a cursor never points at an empty final page.
     while (next.pending.length <= PAGE && next.category < CATEGORIES.length) {
-      const xml = await auth.api("/playlist/list", {
-        cat: CATEGORIES[next.category],
-        limit: PAGE,
-        offset: next.offset,
-      });
-      const list = child(xml, "playlists");
-      if (!list) fail("invalid_response");
-      const raw = children(list, "playlist");
-      for (const node of raw) {
-        const playlist = toPlaylist(node, "pl");
+      const result = await curatedPage(CATEGORIES[next.category], next.offset);
+      for (const playlist of result.items) {
         if (!seen.has(playlist.id)) {
           next.pending.push(playlist);
           seen.add(playlist.id);
         }
       }
-      const offset = nextOffset(list, next.offset, raw.length);
+      const offset = result.offset;
       if (offset === null) {
         next.category++;
         next.offset = 0;
@@ -246,13 +262,7 @@ export function createCatalog(getHost, state, auth) {
         fail("invalid_request");
       let saved = position(params, "playlist.tracks", id);
       if (id.startsWith("pl:")) {
-        const playlist = {
-          id,
-          name: "KaraFun playlist",
-          description: null,
-          artwork: null,
-          track_count: null,
-        };
+        const playlist = saved?.playlist ?? await curatedSummary(id);
         return trackPage(
           "playlist.tracks",
           id,

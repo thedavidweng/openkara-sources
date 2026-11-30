@@ -119,7 +119,8 @@ test("cancel, unknown, expired, anonymous approval and rejected open retain zero
       });
     }
     assert.equal(state.credentials, null);
-    assert.ok(!state.challenge?.sk);
+    if (mode === "unknown") assert.equal(state.challenge.id, qr.challenge);
+    else assert.ok(!state.challenge?.sk);
     assert.equal(source.describe({}).session.state, "signed_out");
     assert.deepEqual(h.writes, []);
   }

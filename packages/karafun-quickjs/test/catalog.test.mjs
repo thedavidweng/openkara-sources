@@ -196,6 +196,8 @@ for (const playlist_id of ["setlist:9", "pl:9"]) {
           `<list><setlist id="9"><caption>Fixture setlist</caption><items>${values.map((id) => `<song rank="${id}"><id>${id}</id></song>`).join("")}<quiz><id>999</id></quiz></items></setlist></list>`,
         );
       }
+      if (url.pathname === "/playlist/list")
+        return response('<playlists total="1"><playlist id="9" title="Fixture curated"/></playlists>');
       assert.equal(url.pathname, "/song/list");
       assert.equal(url.searchParams.get("filters"), "pl_9");
       const offset = Number(url.searchParams.get("offset"));
@@ -218,6 +220,8 @@ test("all cursor methods reject tampering, cross-method/query/playlist/user, exp
   const { source, state, h } = fixture();
   await signIn(source, h);
   const seed = async (method, params) => {
+    if (method === "playlist.tracks")
+      h.queue.push(response('<playlists total="1"><playlist id="9" title="Fixture curated"/></playlists>'));
     h.queue.push(
       response(`<list total="51" total_found="51">${refs(ids(50))}</list>`),
       response(
@@ -336,6 +340,8 @@ test("every cursor expires at exactly 30 minutes and accepts the previous millis
   ];
   const tokens = [];
   for (const [method, params] of cases) {
+    if (method === "playlist.tracks")
+      h.queue.push(response('<playlists total="1"><playlist id="9" title="Fixture curated"/></playlists>'));
     h.queue.push(
       response('<list total="2" total_found="2"><song id="1"/></list>'),
       response(song("1")),

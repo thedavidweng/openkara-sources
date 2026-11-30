@@ -9,27 +9,43 @@ const u32 = (value) => [
   Math.floor(value / 0x1000000) & 255, (value >>> 16) & 255,
   (value >>> 8) & 255, value & 255,
 ];
-export function kitBytes(encode, xml = songXml(), options = {}) {
+// Entry 2 keeps more than 65 KiB of stem data between the two `song.xml`
+// chunks, so a reader must issue a second bounded Range request.
+const STEM_SIZES = [
+  [2, 68000],
+  [3, 1024],
+  [4, 2048],
+  [5, 3072],
+];
+export function kitContainer(encode, xml = songXml(), options = {}) {
   const bytes = encode(xml);
-  const entries = [[1, bytes.length], [2, 90000], [3, 80000], [4, 70000], [5, 60000]];
+  const entries = [[1, bytes.length], ...STEM_SIZES];
   const header = [1, 206, 215, 14, ...entries.flatMap(([id, size]) => [id, ...u32(size)])];
   const split = options.split ?? Math.floor(bytes.length / 2);
+  const lead = options.audioPadding ?? 67000;
+  const stem = (id, size) => new Uint8Array(size).fill(id);
   const chunks = [
-    [1, split, bytes.subarray(split)],
-    [2, 0, new Uint8Array(options.audioPadding ?? 66000)],
     [1, 0, bytes.subarray(0, split)],
+    [2, 0, stem(2, lead)],
+    [1, split, bytes.subarray(split)],
+    [2, lead, stem(2, 68000 - lead)],
+    ...STEM_SIZES.slice(1).map(([id, size]) => [id, 0, stem(id, size)]),
   ];
   const total = header.length + chunks.reduce((n, c) => n + 9 + c[2].length, 0);
   const result = new Uint8Array(total);
   result.set(header);
+  const payloads = new Map(entries.map(([id, size]) => [id, new Uint8Array(size)]));
   let offset = header.length;
   for (const [id, start, data] of chunks) {
     result.set([id, ...u32(data.length), ...u32(start)], offset);
     result.set(data, offset + 9);
+    payloads.get(id).set(data, start);
     offset += 9 + data.length;
   }
-  return result;
+  return { bytes: result, payloads };
 }
+export const kitBytes = (encode, xml = songXml(), options = {}) =>
+  kitContainer(encode, xml, options).bytes;
 export function rangeReply(bytes, wire) {
   const match = /^bytes=(\d+)-(\d+)$/.exec(wire.headers.Range);
   if (!match || wire.responseType !== "bytes") throw new Error("Expected bounded binary range");

@@ -15,7 +15,7 @@ async function setup(kind = "duet", xml = songXml(kind)) {
   function enqueue(id = "1") {
     h.queue.push(request());
     // The Range handler consumes only actual network requests, not unused queue entries.
-    h.queue.push(...Array.from({ length: Math.ceil(bytes.length / 65536) }, () => (wire) => rangeReply(bytes, wire)));
+    h.queue.push(wire => rangeReply(bytes, wire), wire => rangeReply(bytes, wire));
   }
   return { h, state, source, bytes, request, enqueue };
 }
@@ -23,7 +23,7 @@ const resolve = (source, id = "1") => source["media.resolve"]({ track_id: id, pu
 const lyrics = (source, id = "1") => source["lyrics.get"]({ track_id: id });
 
 for (const [kind, count] of [["two", 2], ["solo", 3], ["duet", 4]]) {
-  test(`bounded out-of-order XML chunk reassembly maps ${kind} stems`, async () => {
+  test(`bounded sequential XML chunk reassembly maps ${kind} stems`, async () => {
     const { source, h, enqueue, bytes } = await setup(kind);
     enqueue();
     const result = await resolve(source);
@@ -92,6 +92,9 @@ test("empty lyrics return null and invalid timing fails cleanly", async () => {
   const empty = await setup("solo", '<karaoke><files><file index="2" label="ins.ogg"/></files></karaoke>');
   empty.enqueue();
   assert.equal((await lyrics(empty.source)).lyrics, null);
+  const untimed = await setup("solo", '<karaoke><files><file index="2" label="ins.ogg"/></files><page><line><word><syllabe><text>Untimed</text></syllabe></word></line></page></karaoke>');
+  untimed.enqueue();
+  assert.deepEqual(await lyrics(untimed.source), { lyrics: null });
   const invalid = await setup("solo", `<karaoke><files><file index="2" label="ins.ogg"/></files><page><line><word>${syllable("bad", "00:00:03,000", "00:00:01,000")}</word></line></page></karaoke>`);
   invalid.enqueue();
   await assert.rejects(lyrics(invalid.source), { code: "invalid_response" });
@@ -131,9 +134,14 @@ test("malformed mux, hostile origin, ignored/mismatched Range and transport erro
     if (variant === "magic") f.bytes[0] = 0;
     if (variant === "size") f.bytes.set([0x7f, 0xff, 0xff, 0xff], 5);
     if (variant === "offset") f.bytes.set([0xff, 0xff, 0xff, 0xff], 34);
-    if (variant === "overlap") f.bytes.set([0, 0, 0, 0], 34);
+    if (variant === "overlap") {
+      const view = new DataView(f.bytes.buffer);
+      const audioAt = 29 + 9 + view.getUint32(30);
+      const secondXmlAt = audioAt + 9 + view.getUint32(audioAt + 1);
+      view.setUint32(secondXmlAt + 5, 0);
+    }
     f.h.queue.push(f.request("", variant === "origin" ? "https://untrusted.invalid/fixture.kit" : stream));
-    const bytes = variant === "truncated" ? f.bytes.slice(0, -10) : f.bytes;
+    const bytes = variant === "truncated" ? f.bytes.slice(0, -100) : f.bytes;
     f.h.queue.push(...Array.from({ length: 5 }, () => wire => {
       if (variant === "network") throw new Error("secret fixture token");
       const r = rangeReply(bytes, wire);
