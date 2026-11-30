@@ -15,9 +15,14 @@ The package never writes credentials or challenges to its key-value store.
 Paid consumer plans use `plan != "F"`, not the B2B `use_full_catalog` flag.
 Only an unambiguous single-device conflict is retried automatically.
 
-This scaffold implements authentication, the signed XML client, entitlement
-checks, and session-scoped cursor/cache reset. Catalog, media and lyrics
-methods and registry distribution are separate implementation steps.
+The source implements authentication, the signed XML client, search, track
+details, favorites, and read-only Streaming Playlists. User setlists appear
+before curated playlists. Song metadata is hydrated in batches and includes
+artwork, key, year, and duet/version details. Restricted songs carry explicit
+playback refusals. Cursors expire after 30 minutes and are bound to the method,
+query or playlist, and signed-in user. Sign-out clears all cursors.
+
+Media, lyrics, and registry distribution are separate implementation steps.
 
 Tests use synthetic offline XML fixtures. They do not verify live account access.
 See `SOURCES.md` for the public protocol reference.

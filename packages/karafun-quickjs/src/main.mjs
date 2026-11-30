@@ -3,15 +3,13 @@ import manifest from "../manifest.json" with { type: "json" };
 import { createState } from "./state.mjs";
 import { createAuth } from "./auth.mjs";
 import { fail } from "./errors.mjs";
+import { createCatalog } from "./catalog.mjs";
 
 export function createSource(host, state = createState()) {
   const auth = createAuth(() => host ?? openkara, state);
   return {
     describe(params) {
-      if (
-        Array.isArray(params?.protocol_majors) &&
-        !params.protocol_majors.includes(2)
-      )
+      if (Array.isArray(params?.protocol_majors) && !params.protocol_majors.includes(2))
         fail("incompatible_plugin");
       return {
         protocol: { major: 2, minor: manifest.protocol.minor },
@@ -27,6 +25,7 @@ export function createSource(host, state = createState()) {
       };
     },
     ...auth.methods,
+    ...createCatalog(() => host ?? openkara, state, auth),
     "auth.complete": async () => fail("unsupported_operation"),
     api: auth.api,
     entitlement: auth.entitlement,

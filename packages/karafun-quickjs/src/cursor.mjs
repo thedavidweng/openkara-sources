@@ -8,10 +8,10 @@ export function issueCursor(host, state, method, key, position) {
     key,
     position,
     epoch: state.epoch,
+    user_id: state.credentials?.user_id,
     expires: Date.now() + 30 * 60 * 1000,
   });
-  while (state.cursors.size > 256)
-    state.cursors.delete(state.cursors.keys().next().value);
+  while (state.cursors.size > 256) state.cursors.delete(state.cursors.keys().next().value);
   return token;
 }
 export function redeemCursor(state, token, method, key) {
@@ -21,6 +21,7 @@ export function redeemCursor(state, token, method, key) {
     entry.method !== method ||
     entry.key !== key ||
     entry.epoch !== state.epoch ||
+    entry.user_id !== state.credentials?.user_id ||
     entry.expires <= Date.now()
   ) {
     state.cursors.delete(token);
