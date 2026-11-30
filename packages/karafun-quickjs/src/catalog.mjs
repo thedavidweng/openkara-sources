@@ -85,8 +85,8 @@ function songList(xml) {
   if (!list) fail("invalid_response");
   return list;
 }
-function nextOffset(list, offset, length) {
-  const total = count(list.attributes.total_found ?? list.attributes.total);
+function nextOffset(totalValue, offset, length) {
+  const total = count(totalValue);
   if (total !== null && length === 0 && offset < total) fail("invalid_response");
   const next = offset + length;
   return length > 0 && (total === null ? length === PAGE : next < total) ? next : null;
@@ -134,10 +134,17 @@ export function createCatalog(getHost, state, auth) {
     }
     return found;
   }
+  async function fetchList(path, params, offset) {
+    const list = songList(await auth.api(path, { ...params, limit: PAGE, offset }));
+    return {
+      songs: children(list, "song"),
+      total: list.attributes.total_found ?? list.attributes.total,
+    };
+  }
   async function trackPage(method, key, path, params, saved, playlist = null) {
     const offset = saved?.offset ?? 0;
-    const list = songList(await auth.api(path, { ...params, limit: PAGE, offset }));
-    const raw = children(list, "song"),
+    const page = saved?.prefetched ?? (await fetchList(path, params, offset));
+    const raw = page.songs,
       seen = new Set(saved?.seen ?? []);
     const listings = raw.filter((node) => {
       const id = idOf(node);
@@ -147,12 +154,19 @@ export function createCatalog(getHost, state, auth) {
     });
     const ids = listings.map(idOf),
       found = await hydrate(ids, listings);
-    const next = nextOffset(list, offset, raw.length);
-    if (playlist) playlist = { ...playlist, track_count: count(list.attributes.total) ?? playlist.track_count };
+    let next = nextOffset(page.total, offset, raw.length),
+      prefetched = null;
+    // KaraFun search stops serving pages well before total_found, so read
+    // the next page now and never return a cursor to an empty page.
+    if (next !== null && method === "search") {
+      prefetched = await fetchList(path, params, next);
+      if (!prefetched.songs.length) next = null;
+    }
+    if (playlist) playlist = { ...playlist, track_count: count(page.total) ?? playlist.track_count };
     return {
       ...(playlist ? { playlist } : {}),
       items: ids.map((id) => found.get(id) ?? missingTrack(id)),
-      next_cursor: cursor(method, key, next === null ? null : { offset: next, seen: [...seen], ...(playlist ? { playlist } : {}) }),
+      next_cursor: cursor(method, key, next === null ? null : { offset: next, seen: [...seen], prefetched, ...(playlist ? { playlist } : {}) }),
     };
   }
 
@@ -174,7 +188,7 @@ export function createCatalog(getHost, state, auth) {
         existing[field] ??= playlist[field];
       return existing;
     });
-    return { items, offset: nextOffset(list, offset, raw.length) };
+    return { items, offset: nextOffset(list.attributes.total_found ?? list.attributes.total, offset, raw.length) };
   }
   async function curatedSummary(id) {
     if (state.curated.has(id)) return state.curated.get(id);

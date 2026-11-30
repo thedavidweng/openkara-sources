@@ -20,7 +20,7 @@ const STEM_SIZES = [
 export function kitContainer(encode, xml = songXml(), options = {}) {
   const bytes = encode(xml);
   const entries = [[1, bytes.length], ...STEM_SIZES];
-  const header = [1, 206, 215, 14, ...entries.flatMap(([id, size]) => [id, ...u32(size)])];
+  const header = [1, 206, 215, entries.length, ...entries.flatMap(([id, size]) => [id, ...u32(size)])];
   const split = options.split ?? Math.floor(bytes.length / 2);
   const lead = options.audioPadding ?? 67000;
   const stem = (id, size) => new Uint8Array(size).fill(id);

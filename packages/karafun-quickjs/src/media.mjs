@@ -42,7 +42,9 @@ export function createMedia(getHost, state, auth) {
     const kit = sameAsset ? cached.data.kit : await readKit(getHost(), url, current);
     current();
     const xml = parseXml(kit.xmlText), stems = stemsFrom(xml, request, kit.directory);
-    const seconds = Number(xml.attributes.duration);
+    // song.xml keeps the duration on <karaoke>; /song/request has it as len.
+    const karaoke = xml.name === "karaoke" ? xml : descendants(xml, "karaoke")[0];
+    const seconds = Number(karaoke?.attributes.duration ?? song.attributes.len);
     const data = {
       kit, stems, url,
       duration_ms: Number.isFinite(seconds) && seconds > 0 ? Math.round(seconds * 1000) : null,

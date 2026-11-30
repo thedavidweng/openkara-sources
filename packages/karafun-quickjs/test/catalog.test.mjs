@@ -108,6 +108,23 @@ for (const method of ["search", "liked_tracks"]) {
   });
 }
 
+test("search ends where KaraFun stops serving pages before total_found", async () => {
+  const { source, h } = fixture();
+  await signIn(source, h);
+  const offsets = [];
+  router(h, (url) => {
+    const offset = Number(url.searchParams.get("offset"));
+    offsets.push(offset);
+    return offset === 0
+      ? response(`<list total_found="6003">${refs(ids(49))}</list>`)
+      : response('<list total_found="0"/>');
+  });
+  const page = await source.search({ query: "fixture" });
+  assert.equal(page.items.length, 49);
+  assert.equal(page.next_cursor, null);
+  assert.deepEqual(offsets, [0, 49]);
+});
+
 test("tracks.get batches unique IDs, reports missing IDs and maps Free/trial/unavailable refusals", async () => {
   const { source, h } = fixture();
   await signIn(source, h, "F");
@@ -281,6 +298,7 @@ test("all cursor methods reject tampering, cross-method/query/playlist/user, exp
           .join("")}</list>`,
       ),
     );
+    if (method === "search") h.queue.push(response('<list total_found="51"><song id="51"/></list>'));
     return (await source[method](params)).next_cursor;
   };
   const search = await seed("search", { query: "a" });
@@ -323,7 +341,8 @@ test("all cursor methods reject tampering, cross-method/query/playlist/user, exp
   await reject("playlists", { cursor: playlists });
   await reject("playlist.tracks", { playlist_id: "pl:9", cursor: pl });
   assert.equal(h.calls.length, afterSeed);
-  assert.equal(afterSeed - before, 2);
+  // Search seeding reads the page, hydrates it, and reads the next page ahead.
+  assert.equal(afterSeed - before, 3);
 });
 
 test("signed-out, rejected sessions and network failures never return empty collections", async () => {
@@ -397,6 +416,7 @@ test("every cursor expires at exactly 30 minutes and accepts the previous millis
       response('<list total="2" total_found="2"><song id="1"/></list>'),
       response(song("1")),
     );
+    if (method === "search") h.queue.push(response('<list total_found="2"><song id="2"/></list>'));
     tokens.push((await source[method](params)).next_cursor);
   }
   h.queue.push(
@@ -412,8 +432,10 @@ test("every cursor expires at exactly 30 minutes and accepts the previous millis
   tokens.push((await source.playlists({})).next_cursor);
   assert.ok(tokens.every((token) => state.cursors.get(token).expires === Date.now() + 1800000));
   t.mock.timers.tick(1799999);
-  h.queue.push(response('<list total_found="2"><song id="2"/></list>'), response(song("2")));
-  assert.equal((await source.search({ query: "fixture", cursor: tokens[0] })).items[0].id, "2");
+  h.queue.push(response(song("2")));
+  const page = await source.search({ query: "fixture", cursor: tokens[0] });
+  assert.equal(page.items[0].id, "2");
+  assert.equal(page.items[0].title, "Fixture 2 & song");
   t.mock.timers.tick(1);
   const before = h.calls.length;
   for (let i = 0; i < cases.length; i++) {

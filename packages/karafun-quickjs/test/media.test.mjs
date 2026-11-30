@@ -40,6 +40,29 @@ for (const [kind, count] of [["two", 2], ["solo", 3], ["duet", 4]]) {
     assert.ok(ranges.reduce((n, c) => n + rangeReply(bytes, c).body.length, 0) < 8 * 1024 * 1024);
   });
 }
+test("live song.xml layout reads duration from nested karaoke, then from the request length", async () => {
+  const nested = songXml().replace('<karaoke duration="180.5">', '<root><karaoke version="1" duration="301.5"/>').replace(/<\/karaoke>$/, "</root>");
+  const live = await setup("duet", nested);
+  live.enqueue();
+  const result = await resolve(live.source);
+  assert.equal(result.container.duration_ms, 301500);
+  assert.equal(result.stems.length, 4);
+  assert.equal((await lyrics(live.source)).lyrics.format, "ttml");
+  const bare = await setup("duet", nested.replace(' duration="301.5"', ""));
+  bare.h.queue.push(response(`<song len="299" free="0"><stream>${stream}</stream></song>`));
+  bare.h.queue.push(wire => rangeReply(bare.bytes, wire), wire => rangeReply(bare.bytes, wire));
+  assert.equal((await resolve(bare.source)).container.duration_ms, 299000);
+});
+test("the fourth kit byte is the directory entry count", async () => {
+  for (const [count, valid] of [[5, true], [0, false], [6, false]]) {
+    const { source, h, request, bytes } = await setup();
+    const variant = bytes.slice();
+    variant[3] = count;
+    h.queue.push(request(), wire => rangeReply(variant, wire), wire => rangeReply(variant, wire));
+    if (valid) assert.equal((await resolve(source)).kind, "multitrack");
+    else await assert.rejects(resolve(source), { code: "invalid_response" });
+  }
+});
 test("all trial indicators refuse without a Range call, including zero previewstartsec", async () => {
   const { h, source, request } = await setup();
   for (const wire of [request('preview="1"'), response('<song><previewstartsec>0</previewstartsec><stream>ignored</stream></song>'), request("", stream.replace(".kit", "_pv.kit") + "?token=fixture")]) {

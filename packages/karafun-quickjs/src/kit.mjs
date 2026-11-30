@@ -59,14 +59,14 @@ export async function readKit(host, url, current) {
     }
     return result;
   }
-  const magic = await read(0, 4);
-  if (magic.some((byte, i) => byte !== [1, 206, 215, 14][i])) invalid();
+  // The fourth header byte is the directory entry count.
+  const header = await read(0, 4);
+  if (header.subarray(0, 3).some((byte, i) => byte !== [1, 206, 215][i]) || !header[3]) invalid();
   const directory = new Map();
   let position = 4;
-  while (true) {
+  while (directory.size < header[3]) {
     const entry = await read(position, 5), id = entry[0];
-    if (directory.has(id)) break;
-    if (!id || directory.size === 255 || !u32(entry, 1)) invalid();
+    if (!id || directory.has(id) || !u32(entry, 1)) invalid();
     directory.set(id, u32(entry, 1));
     position += 5;
   }

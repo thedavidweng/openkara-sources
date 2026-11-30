@@ -125,7 +125,7 @@ async function run() {
   check(wire.url.includes("query=%21%27%28%29%2A%20%E4%B8%AD%E6%96%87&sk="));
   check(/^[a-f0-9]{64}$/.test(wire.headers["X-Request-Signature"]));
   check(wire.body === "song=1%2C2");
-  queue.push(ok('<list total_found="2"><song id="1"/></list>'), ok(song("1")));
+  queue.push(ok('<list total_found="2"><song id="1"/></list>'), ok(song("1")), ok('<list total_found="2"><song id="2"/></list>'));
   const page = await fixture.search({ query: "fixture" });
   check(page.items[0].album === "Key G" && page.next_cursor);
   check(page.items[0].artwork.url.endsWith("/fixture/sq250.jpg"));
