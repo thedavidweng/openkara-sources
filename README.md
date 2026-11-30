@@ -25,13 +25,25 @@ plus the release pipeline that publishes them.
 ## Source Registry (OpenKara 0.19+)
 
 OpenKara 0.19+ hosts install protocol-2 packages from a Source Registry JSON document (format_version 1).
-The stable registry URL users add is:
+OpenKara includes the official registry by default. Its URL is:
 
 ```
 https://raw.githubusercontent.com/thedavidweng/openkara-sources/main/registry.json
 ```
 
-Adding this registry in OpenKara allows users to browse and install packages such as `org.openkara.netease-quickjs`.
+In **Preferences → Online Sources → Streaming Sources**, open **Discover** to review and install packages such as `org.openkara.netease-quickjs`. New installations start disabled and must be enabled from **Installed**.
+
+## KaraFun (`packages/karafun-quickjs`)
+
+`org.openkara.karafun-quickjs` is a protocol-2.3 source for OpenKara 0.21 and later. It runs in the embedded `openkara-js` sandbox and connects directly to KaraFun. It does not use or require the KaraFun desktop app.
+
+Install and enable **KaraFun** from the official registry, open it in the OpenKara catalog, and choose **Sign in**. Scan the QR code and approve the connection in a browser signed in to the KaraFun account. The source restores the verified session after an OpenKara restart.
+
+An active KaraFun subscription is required for full-length playback. The source refuses restricted tracks and trial clips instead of presenting them as full songs. Signed-in users can search the catalog and browse KaraFun favorites, their own setlists, and curated streaming playlists. Collection access is read-only.
+
+KaraFun songs play through **Online Preview**, not Streaming Import. The source declares no `import` capability, so playback does not create library songs or playlists or retain permanent media copies. It supplies word-timed TTML lyrics, duet singer metadata, backing-vocal markup, and the accompaniment, lead-vocal, and backing-vocal channels available on each track.
+
+OpenKara shows level and mute controls only for the channels present. Its **Sound controls** also provide pitch adjustment from -6 to +6 semitones and tempo adjustment from 0.50x to 1.50x. Lyrics and transport use the same song clock during pitch, tempo, and seek changes.
 
 ## Trust model (OpenKara 0.17/0.18)
 
