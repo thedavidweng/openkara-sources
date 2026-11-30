@@ -1,6 +1,10 @@
 // This suite runs inside the host's real rquickjs sandbox, not Node.
 import source, { createSource } from "../dist/entry.mjs";
 import { parseXml, textOf } from "../src/xml.mjs";
+import { kitBytes, songXml, stream, rangeReply } from "./media-fixtures.mjs";
+
+let active;
+const mediaRequest = () => ok(`<song><stream>${stream}</stream><tracks><track type="ld" index="4" caption="Alice &amp; Co"/><track type="ld" index="5" caption="Bob"/></tracks></song>`);
 
 function check(condition) {
   if (!condition) throw new Error("External source runtime contract failed.");
@@ -25,7 +29,8 @@ async function run() {
     request: async (wire) => {
       calls.push(wire);
       if (!queue.length) throw new Error("Unexpected fixture request.");
-      return queue.shift();
+      const next = queue.shift();
+      return typeof next === "function" ? next(wire) : next;
     },
   });
   check(source.describe({ protocol_majors: [2] }).protocol.minor === 3);
@@ -109,6 +114,22 @@ async function run() {
   );
   queue.push(ok('<list total="1"><song id="2"/></list>'), ok(song("2")));
   check((await fixture["playlist.tracks"]({ playlist_id: "pl:8" })).items[0].id === "2");
+  for (const [kind, count] of [["two", 2], ["solo", 3], ["duet", 4]]) {
+    const bytes = kitBytes(openkara.encoding.utf8Encode, songXml(kind));
+    queue.push(mediaRequest(), rangeReply(bytes, {headers: {Range: "bytes=0-65535"}, responseType: "bytes"}));
+    // Keep this fixture independent of the reader's second Range start.
+    queue.push(wire => rangeReply(bytes, wire));
+    const media = await fixture["media.resolve"]({ track_id: String(count), purpose: "preview" });
+    check(media.kind === "multitrack" && media.stems.length === count);
+    const before = calls.length;
+    const lyric = await fixture["lyrics.get"]({ track_id: String(count) });
+    check(lyric.lyrics.format === "ttml" && calls.length === before);
+    check(lyric.lyrics.text.includes("00:00:01.500"));
+    if (kind === "duet") {
+      check(lyric.lyrics.text.includes('ttm:agent="v2"') && lyric.lyrics.text.includes('ttm:role="x-bg"'));
+      active = { source: fixture, queue };
+    }
+  }
   check((await fixture["auth.sign_out"]({})).state === "signed_out");
   try {
     await fixture.liked_tracks({});
@@ -117,6 +138,37 @@ async function run() {
     check(error.code === "authentication_required");
   }
   check(queue.length === 0);
-  return { ...source.describe({}), contract_passed: true };
+  return {
+    ...source.describe({}), contract_passed: true,
+    contract_expected_lyrics: [
+      { time_ms: 1000, text: "Hello & <world>", words: [
+        { time_ms: 1000, end_ms: 1500, text: "Hel", roman: null },
+        { time_ms: 1500, end_ms: 2000, text: "lo", roman: null },
+        { time_ms: 2000, end_ms: 3000, text: "& <world>", roman: null },
+      ], bg_words: [{ time_ms: 1000, end_ms: 1500, text: "Oh", roman: null }],
+        section: null, roman: null, agent: { id: "v1", label: "Alice & Co", slot: "Singer1" } },
+      { time_ms: 4000, text: "Second", words: [
+        { time_ms: 4000, end_ms: 5000, text: "Second", roman: null },
+      ], bg_words: null, section: null, roman: null,
+        agent: { id: "v2", label: "Bob", slot: "Singer2" } },
+    ],
+  };
 }
-export default { describe: run, "auth.sign_out": source["auth.sign_out"] };
+let contract;
+export default {
+  // The host adapter calls describe before every authenticated method.
+  describe: async () => {
+    contract ??= await run();
+    return { ...contract, session: active.source.describe({}).session };
+  },
+  "auth.sign_out": source["auth.sign_out"],
+  "media.resolve": async (params) => {
+    // describe's contract signs the fixture out; reopen only its synthetic session.
+    active.queue.push(session());
+    await active.source["session.restore"]({ credentials: { login: "fixture", pwd: "fixture", sk: "fixture" } });
+    const bytes = kitBytes(openkara.encoding.utf8Encode, songXml());
+    active.queue.push(mediaRequest(), wire => rangeReply(bytes, wire), wire => rangeReply(bytes, wire));
+    return active.source["media.resolve"](params);
+  },
+  "lyrics.get": (params) => active.source["lyrics.get"](params),
+};

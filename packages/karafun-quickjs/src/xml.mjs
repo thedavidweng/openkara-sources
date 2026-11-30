@@ -105,7 +105,7 @@ export function descendants(node, name) {
     pending = node ? [node] : [];
   while (pending.length) {
     const current = pending.pop();
-    if (current.name === name) result.push(current);
+    if (!name || current.name === name) result.push(current);
     const nested = children(current);
     for (let i = nested.length - 1; i >= 0; i--) pending.push(nested[i]);
   }

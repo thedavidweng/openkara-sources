@@ -22,7 +22,18 @@ artwork, key, year, and duet/version details. Restricted songs carry explicit
 playback refusals. Cursors expire after 30 minutes and are bound to the method,
 query or playlist, and signed-in user. Sign-out clears all cursors.
 
-Media, lyrics, and registry distribution are separate implementation steps.
+`media.resolve` supports only `purpose: "preview"`. It refuses trial clips
+(`preview="1"`, `<previewstartsec>`, or a `_pv.kit` stream) with `trial_clip`
+before it reads any song bytes. For a full-length song, it reads the `.kit`
+directory and the `song.xml` entry through bounded `Range` requests (64 KiB
+per request, 2 MiB in total). It then returns a `kit_mux_v1` multitrack
+descriptor with accompaniment, optional backing vocal, and one or more lead
+vocal stems. Duet lead stems carry the singer names.
+
+`lyrics.get` converts the syllable timing in `song.xml` to word-timed TTML.
+Duet singers become `ttm:agent` declarations. The backing vocal track becomes
+`ttm:role="x-bg"` spans. Both methods share a per-user `song.xml` cache
+(5 minutes, 8 songs, 4 MiB). Sign-out clears it.
 
 Tests use synthetic offline XML fixtures. They do not verify live account access.
 See `SOURCES.md` for the public protocol reference.

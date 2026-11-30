@@ -9,6 +9,7 @@ plus the release pipeline that publishes them.
 - `packages/netease-quickjs/` - protocol-2 port for the embedded QuickJS (`openkara-js`) engine in OpenKara 0.19+.
 - `packages/qqmusic-quickjs/` - QQ Music source for the embedded QuickJS (`openkara-js`) engine in OpenKara 0.19+.
 - `packages/bilibili-quickjs/` - Bilibili source for the embedded QuickJS (`openkara-js`) engine in OpenKara 0.19+.
+- `packages/karafun-quickjs/` - KaraFun subscription source (protocol 2.3) with separate vocal stems and duet lyrics for OpenKara 0.21+.
 - `registry.json` - the Source Registry (format_version 1) document for OpenKara 0.19+.
 - `scripts/verify-registry.mjs` - validates `registry.json` format and release archives.
 - `scripts/build-package.mjs` - stages a package, runs `npm ci --omit=dev --ignore-scripts`, writes a

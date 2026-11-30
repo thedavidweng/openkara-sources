@@ -4,6 +4,7 @@ import { createState } from "./state.mjs";
 import { createAuth } from "./auth.mjs";
 import { fail } from "./errors.mjs";
 import { createCatalog } from "./catalog.mjs";
+import { createMedia } from "./media.mjs";
 
 export function createSource(host, state = createState()) {
   const auth = createAuth(() => host ?? openkara, state);
@@ -26,6 +27,7 @@ export function createSource(host, state = createState()) {
     },
     ...auth.methods,
     ...createCatalog(() => host ?? openkara, state, auth),
+    ...createMedia(() => host ?? openkara, state, auth),
     "auth.complete": async () => fail("unsupported_operation"),
     api: auth.api,
     entitlement: auth.entitlement,
