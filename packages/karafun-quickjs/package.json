@@ -1,0 +1,19 @@
+{
+  "name": "org.openkara.karafun-quickjs",
+  "version": "1.0.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "bundle": "node tools/bundle.mjs",
+    "pack": "node tools/bundle.mjs && python3 tools/pack.py",
+    "test:runtime:build": "node tools/bundle.mjs && node tools/runtime-fixture.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.1"
+  },
+  "engines": {
+    "node": ">=24 <25"
+  }
+}
