@@ -1,0 +1,35 @@
+[tools]
+node = "24.22.1"
+hk = "2.11.0"
+"aqua:jdx/jactionlint" = "2.6.0"
+zizmor = "1.31.1"
+
+[hooks]
+postinstall = "hk install --mise"
+
+[tasks.test]
+run = "OPENKARA_SKIP_NETWORK_TESTS=1 npm test"
+
+[tasks.verify-registry]
+run = "node scripts/verify-registry.mjs"
+
+[tasks.lint-workflows]
+run = """
+jactionlint --profile default .github/workflows/*.yml
+zizmor --no-online-audits .github/workflows
+"""
+
+[tasks.conventions]
+run = '''
+for f in CLAUDE.md GEMINI.md .cursorrules .windsurfrules .clinerules; do
+  if [ -e "$f" ]; then echo "forbidden per-tool agent file: $f (use AGENTS.md)"; exit 1; fi
+done
+if git grep -nE '(/Users|/home)/[a-zA-Z0-9._-]+/' -- . >/dev/null 2>&1; then
+  echo "machine-specific user path detected"
+  git grep -nE '(/Users|/home)/[a-zA-Z0-9._-]+/' -- .
+  exit 1
+fi
+'''
+
+[tasks.gate]
+run = ["mise run test ::: verify-registry ::: lint-workflows ::: conventions"]
