@@ -433,6 +433,45 @@
           ]
         }
       ]
+    },
+    {
+      "package_id": "org.openkara.karafun-quickjs",
+      "source_id": "karafun",
+      "name": "KaraFun",
+      "description": "Sing full-length KaraFun songs with an active subscription, synchronized lyrics and separate vocal controls.",
+      "license": "AGPL-3.0-only",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "protocol_majors": [
+            2
+          ],
+          "minimum_host_version": "0.21.0",
+          "size": 64512,
+          "integrity": "sha512-/lIdW+hYinxG2HEK/ADYevdy8Zf9yRr3FvMGyHbtgtgIDHLOgq5iaOQkfJN6b9svMjc6d9iSmsu8a7ZrG4g/qg==",
+          "urls": [
+            "https://github.com/thedavidweng/openkara-sources/releases/download/karafun-quickjs-v1.0.0/openkara-source-karafun-1.0.0.tar.gz"
+          ],
+          "resource_origins": [
+            "https://api.karafun.com",
+            "https://www.karafun.com",
+            "https://cdnaws.recis.io",
+            "https://kf.assets.recis.io"
+          ],
+          "media_origins": [
+            "https://kf.assets.recis.io"
+          ],
+          "capabilities": [
+            "search",
+            "liked_tracks",
+            "playlists",
+            "playlist_tracks",
+            "track_details",
+            "preview",
+            "lyrics"
+          ]
+        }
+      ]
     }
   ]
 }
