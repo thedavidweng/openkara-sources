@@ -10,6 +10,8 @@ test("RFC 3986 UTF-8 encoding and sk last", () => {
     encodeQuery({ sk: "last!", query: "!'()* 中文", empty: "" }),
     "query=%21%27%28%29%2A%20%E4%B8%AD%E6%96%87&empty=&sk=last%21",
   );
+  assert.equal(encodeQuery({ query: "𝄞" }), `query=${encodeURIComponent("𝄞")}`);
+  assert.throws(() => encodeQuery({ query: "\ud800" }), { code: "invalid_request" });
 });
 test("GET and POST sign the exact wire URL, payload, timestamp and session", async () => {
   const h = host();

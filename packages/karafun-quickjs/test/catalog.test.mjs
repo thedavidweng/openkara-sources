@@ -395,7 +395,7 @@ test("empty, missing hydration, documented setlist item shape and invalid respon
   );
   h.queue.push(response("<unexpected/>"));
   await assert.rejects(source.liked_tracks({}), { code: "invalid_response" });
-  for (const params of [{ query: "" }, { query: 7 }])
+  for (const params of [{ query: "" }, { query: 7 }, { query: "\ud800" }])
     await assert.rejects(source.search(params), { code: "invalid_request" });
   await assert.rejects(source["playlist.tracks"]({ playlist_id: "pl:../9" }), {
     code: "invalid_request",
@@ -473,6 +473,46 @@ test("search skips duplicate lookahead pages until a new track", async () => {
     second.items.map((track) => track.id),
     ["2"],
   );
+});
+
+test("an empty search page ends the cursor while other lists reject it", async () => {
+  const { source, h } = fixture();
+  await signIn(source, h);
+  const duplicate = response('<list total_found="100"><song id="1"/></list>');
+  h.queue.push(
+    duplicate,
+    response(`<list>${song("1")}</list>`),
+    duplicate,
+    duplicate,
+    duplicate,
+    duplicate,
+    duplicate,
+  );
+  const first = await source.search({ query: "fixture" });
+  assert.deepEqual(first.items.map((track) => track.id), ["1"]);
+  assert.ok(first.next_cursor);
+  h.queue.push(response('<list total_found="100"></list>'));
+  const second = await source.search({ query: "fixture", cursor: first.next_cursor });
+  assert.deepEqual(second.items, []);
+  assert.equal(second.next_cursor, null);
+  h.queue.push(response('<list total_found="100"></list>'));
+  await assert.rejects(source.liked_tracks({}), { code: "invalid_response" });
+});
+
+test("a blank playlist title uses the caption", async () => {
+  const { source, h } = fixture();
+  await signIn(source, h);
+  h.queue.push(
+    response(
+      '<setlists><setlist id="3" title=""><caption>Friday songs</caption><items><song id="1"/></items></setlist></setlists>',
+    ),
+    response('<playlists total="0"/>'),
+    response('<playlists total="0"/>'),
+    response('<playlists total="0"/>'),
+  );
+  const page = await source.playlists({});
+  assert.equal(page.items[0].name, "Friday songs");
+  assert.equal(page.items[0].id, "setlist:3");
 });
 
 test("playlist listing stops scanning a repeated curated page and can resume", async () => {

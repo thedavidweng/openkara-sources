@@ -205,23 +205,48 @@ test("sign out clears credentials, challenges, cursors, XML cache and invalidate
     code: "invalid_cursor",
   });
 });
+function pausedRequest() {
+  let markStarted;
+  let release;
+  const started = new Promise((resolve) => {
+    markStarted = resolve;
+  });
+  return {
+    started,
+    handler: () => {
+      markStarted("started");
+      return new Promise((resolve) => {
+        release = resolve;
+      });
+    },
+    release: (value) => release(value),
+  };
+}
+
+async function untilStarted(started, pending) {
+  const deadline = new Promise((resolve) => setTimeout(() => resolve("timeout"), 1000));
+  const winner = await Promise.race([
+    started,
+    deadline,
+    pending.then(
+      () => "settled",
+      () => "settled",
+    ),
+  ]);
+  assert.equal(winner, "started");
+}
+
 test("cancellation and sign out overtake in-flight opens without resurrecting credentials", async () => {
   for (const method of ["auth.cancel", "auth.sign_out"]) {
     const h = host(),
       source = createSource(h),
       qr = await start(source, h);
-    let release;
-    h.queue.push(
-      approved,
-      () =>
-        new Promise((resolve) => {
-          release = resolve;
-        }),
-    );
+    const paused = pausedRequest();
+    h.queue.push(approved, paused.handler);
     const poll = source["auth.poll"]({ challenge: qr.challenge });
-    while (!release) await new Promise((resolve) => setImmediate(resolve));
+    await untilStarted(paused.started, poll);
     await source[method]({ challenge: qr.challenge });
-    release(session());
+    paused.release(session());
     const result = await poll;
     assert.notEqual(result.state, "complete");
     assert.equal(source.describe({}).session.state, "signed_out");
@@ -292,19 +317,75 @@ test("action restart refreshes once; restore cannot resurrect a session after si
     (await source["session.restore"]({ credentials })).state,
     "signed_in",
   );
-  let release;
-  h.queue.push(
-    () =>
-      new Promise((resolve) => {
-        release = resolve;
-      }),
-  );
+  const paused = pausedRequest();
+  h.queue.push(paused.handler);
   const restoring = source["session.restore"]({ credentials });
-  while (!release) await new Promise((resolve) => setImmediate(resolve));
+  await untilStarted(paused.started, restoring);
   await source["auth.sign_out"]({});
-  release(session());
+  paused.release(session());
   await assert.rejects(restoring, { code: "cancelled" });
   assert.equal(source.describe({}).session.state, "signed_out");
+});
+
+test("a QR session must belong to the approved user", async () => {
+  const h = host(),
+    source = createSource(h),
+    qr = await start(source, h);
+  h.queue.push(approved, session("99"));
+  await assert.rejects(source["auth.poll"]({ challenge: qr.challenge }), {
+    code: "authentication_required",
+  });
+  assert.equal(source.describe({}).session.state, "signed_out");
+});
+
+test("restoring a different account drops the previous account's cursors", async () => {
+  const h = host(),
+    state = createState(),
+    source = createSource(h, state);
+  const signed = await signIn(source, h);
+  const cursor = issueCursor(h, state, "search", "q", { offset: 50 });
+  const epoch = state.epoch;
+  h.queue.push(session("42", "S", "same-key"));
+  await source["session.restore"]({ credentials: signed.credentials });
+  assert.equal(state.epoch, epoch);
+  assert.equal(state.cursors.has(cursor), true);
+  h.queue.push(session("99", "S", "other-key"));
+  const restored = await source["session.restore"]({ credentials: signed.credentials });
+  assert.equal(restored.account.id, "99");
+  assert.equal(state.cursors.has(cursor), false);
+  assert.throws(() => redeemCursor(state, cursor, "search", "q"), {
+    code: "invalid_cursor",
+  });
+});
+
+test("a stale session refresh does not clear a newer session", async () => {
+  const h = host(),
+    state = createState(),
+    source = createSource(h, state);
+  await signIn(source, h);
+  const openA = pausedRequest();
+  const openB = pausedRequest();
+  const retryA = pausedRequest();
+  h.queue.push(
+    apiError("INVALID_SESSION"),
+    apiError("INVALID_SESSION"),
+    openA.handler,
+    openB.handler,
+    retryA.handler,
+    response("<list/>"),
+  );
+  const stale = source.api("/song/list");
+  const fresh = source.api("/song/list");
+  await untilStarted(Promise.all([openA.started, openB.started]).then(() => "started"), stale);
+  openA.release(session("42", "S", "key-a"));
+  await untilStarted(retryA.started, stale);
+  openB.release(session("42", "S", "key-b"));
+  await fresh;
+  assert.equal(state.credentials.sk, "key-b");
+  retryA.release(apiError("INVALID_SESSION"));
+  await assert.rejects(stale, { code: "session_expired" });
+  assert.equal(state.session.state, "signed_in");
+  assert.equal(state.credentials.sk, "key-b");
 });
 
 test("cursors bind to query/method/session, expire, and cap retained entries", () => {

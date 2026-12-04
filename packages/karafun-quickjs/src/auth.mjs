@@ -159,6 +159,8 @@ export function createAuth(getHost, state) {
           pwd: user.pwd,
         });
         if (epoch !== state.epoch) return { state: "cancelled" };
+        if (result.credentials.user_id !== user.id)
+          fail("authentication_required");
         if (Date.now() >= entry.expires) return terminal("expired");
         reset(state);
         commit(state, result);
@@ -211,6 +213,11 @@ export function createAuth(getHost, state) {
           result = await open(getHost(), credentials);
         }
         current(epoch);
+        if (
+          state.credentials &&
+          state.credentials.user_id !== result.credentials.user_id
+        )
+          reset(state);
         commit(state, result);
         return state.session;
       } catch (error) {
@@ -240,20 +247,25 @@ export function createAuth(getHost, state) {
       if (error.upstreamCode !== "INVALID_SESSION" && !error.restart)
         throw error;
     }
+    const previousKey = state.credentials.sk;
+    let openedKey = null;
     try {
       const result = await open(getHost(), state.credentials);
       current(epoch);
+      openedKey = result.credentials.sk;
       commit(state, result);
       const xml = await request(getHost(), path, params, {
         ...options,
-        sk: state.credentials.sk,
+        sk: openedKey,
       });
       current(epoch);
       return xml;
     } catch (error) {
       current(epoch);
       if (["authentication_required", "session_expired"].includes(error.code)) {
-        reset(state, "expired");
+        const active = state.credentials?.sk;
+        if (active === previousKey || active === openedKey)
+          reset(state, "expired");
         fail("session_expired");
       }
       throw error;

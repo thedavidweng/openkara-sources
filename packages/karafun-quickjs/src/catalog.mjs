@@ -105,7 +105,7 @@ function toPlaylist(node, prefix) {
   const a = node.attributes;
   return {
     id: `${prefix}:${idOf(node)}`,
-    name: clean(a.title ?? valueOf(node, "caption")) || "KaraFun playlist",
+    name: clean(a.title ?? "") || clean(valueOf(node, "caption")) || "KaraFun playlist",
     description: valueOf(node, "description") || null,
     artwork: artwork(a.image_id ?? child(node, "image")?.attributes.id),
     track_count: count(a.nb_items) ?? (child(node, "items") ? setlistSongs(node).length : null),
@@ -156,8 +156,11 @@ export function createCatalog(getHost, state, auth) {
     });
     const ids = listings.map(idOf),
       found = await hydrate(ids, listings);
-    let next = nextOffset(page.total, offset, raw.length),
-      prefetched = null;
+    // Search can advertise a total and then return an empty page. That ends
+    // the cursor, matching lookahead. Other lists still reject that shape.
+    const searchEnded = method === "search" && raw.length === 0;
+    let next = searchEnded ? null : nextOffset(page.total, offset, raw.length);
+    let prefetched = null;
     // KaraFun search stops serving pages well before total_found. Read ahead,
     // skip pages of tracks already returned, and keep a cursor if the bound
     // is reached before a novel page.

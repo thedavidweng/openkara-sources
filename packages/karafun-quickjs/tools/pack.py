@@ -14,7 +14,7 @@ FILES = [
     "manifest.json", "dist/entry.mjs", "package.json", "package-lock.json",
     "README.md", "SOURCES.md", "LICENSE", "NOTICE",
 ]
-FILES += sorted(str(p.relative_to(ROOT)) for directory in ("src", "tools", "test")
+FILES += sorted(p.relative_to(ROOT).as_posix() for directory in ("src", "tools", "test")
                 for p in (ROOT / directory).rglob("*") if p.is_file() and "__pycache__" not in p.parts)
 
 

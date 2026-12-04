@@ -21,11 +21,19 @@ const KNOWN_ERRORS = {
   TOO_MANY_CONNECTIONS: "busy",
   CONCURRENT_SESSION: "busy",
 };
-const encode = (value) =>
-  encodeURIComponent(String(value)).replace(
+const encode = (value) => {
+  let text;
+  try {
+    text = encodeURIComponent(String(value));
+  } catch (error) {
+    if (error instanceof URIError) fail("invalid_request");
+    throw error;
+  }
+  return text.replace(
     /[!'()*]/g,
     (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`,
   );
+};
 export function encodeQuery(params) {
   const entries = Object.entries(params).filter(
     ([key, value]) => key !== "sk" && value !== undefined && value !== null,
