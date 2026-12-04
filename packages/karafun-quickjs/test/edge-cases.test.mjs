@@ -34,8 +34,7 @@ test("stale challenge polling and cancellation preserve a newer challenge and si
 test("every non-cancelled restore verification or refresh failure expires the session", async () => {
   for (const refresh of [false, true])
     for (const bad of [response("<unexpected/>"), { status: 200, body: "<broken" },
-      response("<session><user_id>0</user_id></session>"), apiError("UNEXPECTED"),
-      { status: 503, body: "" }, () => { throw new Error("fixture transport"); }]) {
+      response("<session><user_id>0</user_id></session>"), apiError("UNEXPECTED")]) {
       const h = host(), state = createState(), source = createSource(h, state);
       const { credentials } = await signIn(source, h);
       if (refresh) h.queue.push(apiError("INVALID_SESSION"));
@@ -43,6 +42,19 @@ test("every non-cancelled restore verification or refresh failure expires the se
       await assert.rejects(source["session.restore"]({ credentials }), { code: "session_expired" });
       assert.equal(state.session.state, "expired");
       assert.equal(state.credentials, null);
+    }
+});
+
+test("a transport failure while restoring keeps the saved session", async () => {
+  for (const refresh of [false, true])
+    for (const bad of [{ status: 503, body: "" }, () => { throw new Error("fixture transport"); }]) {
+      const h = host(), state = createState(), source = createSource(h, state);
+      const { credentials } = await signIn(source, h);
+      if (refresh) h.queue.push(apiError("INVALID_SESSION"));
+      h.queue.push(bad);
+      await assert.rejects(source["session.restore"]({ credentials }), { code: "network" });
+      assert.equal(state.session.state, "signed_in");
+      assert.equal(state.credentials, credentials);
     }
 });
 

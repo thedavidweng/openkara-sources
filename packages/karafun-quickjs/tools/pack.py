@@ -28,7 +28,17 @@ def build():
             member.mode = 0o644
             member.mtime = 0
             archive.addfile(member, io.BytesIO(data))
-    return gzip.compress(buffer.getvalue(), compresslevel=9, mtime=0)
+    return gzip_bytes(buffer.getvalue())
+
+
+def gzip_bytes(data):
+    out = io.BytesIO()
+    with gzip.GzipFile(filename="", mode="wb", fileobj=out, mtime=0, compresslevel=9) as gz:
+        gz.write(data)
+    raw = bytearray(out.getvalue())
+    # Python before 3.13 stores the host OS in this byte. 3.13 stores 255.
+    raw[9] = 255
+    return bytes(raw)
 
 
 if __name__ == "__main__":

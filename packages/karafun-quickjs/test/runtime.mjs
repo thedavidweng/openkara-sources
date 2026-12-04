@@ -222,7 +222,7 @@ export default {
     contract ??= await run();
     return { ...contract, session: active.source.describe({}).session };
   },
-  "auth.sign_out": source["auth.sign_out"],
+  "auth.sign_out": (params) => active.source["auth.sign_out"](params),
   "media.resolve": async (params) => {
     // describe's contract signs the fixture out; reopen only its synthetic session.
     active.queue.push(session());

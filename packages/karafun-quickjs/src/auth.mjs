@@ -165,7 +165,8 @@ export function createAuth(getHost, state) {
         return { state: "complete", ...result };
       } catch (error) {
         if (epoch !== state.epoch) return { state: "cancelled" };
-        reset(state);
+        const retryable = error.code === "network" || error.code === "rate_limited";
+        if (!retryable || Date.now() >= entry.expires) reset(state);
         throw error;
       } finally {
         entry.polling = false;
@@ -183,7 +184,6 @@ export function createAuth(getHost, state) {
       return state.session;
     },
     async "session.restore"({ credentials } = {}) {
-      reset(state);
       const epoch = state.epoch;
       if (
         !credentials ||
@@ -213,8 +213,9 @@ export function createAuth(getHost, state) {
         current(epoch);
         commit(state, result);
         return state.session;
-      } catch {
+      } catch (error) {
         current(epoch);
+        if (error.code === "network" || error.code === "rate_limited") throw error;
         reset(state, "expired");
         fail(
           "session_expired",

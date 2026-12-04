@@ -4,6 +4,8 @@ import { issueCursor, redeemCursor } from "./cursor.mjs";
 import { fail } from "./errors.mjs";
 
 const PAGE = 50;
+const SEARCH_LOOKAHEAD_PAGES = 5;
+const CURATED_SCAN_PAGES = 20;
 const CATEGORIES = ["popularity", "theme", "news"];
 const numericId = (id) => typeof id === "string" && /^[1-9][0-9]{0,19}$/.test(id);
 const count = (value) =>
@@ -156,11 +158,26 @@ export function createCatalog(getHost, state, auth) {
       found = await hydrate(ids, listings);
     let next = nextOffset(page.total, offset, raw.length),
       prefetched = null;
-    // KaraFun search stops serving pages well before total_found, so read
-    // the next page now and never return a cursor to an empty page.
+    // KaraFun search stops serving pages well before total_found. Read ahead,
+    // skip pages of tracks already returned, and keep a cursor if the bound
+    // is reached before a novel page.
     if (next !== null && method === "search") {
-      prefetched = await fetchList(path, params, next);
-      if (!prefetched.songs.length) next = null;
+      let scanned = 0;
+      while (next !== null && scanned < SEARCH_LOOKAHEAD_PAGES) {
+        const ahead = await fetchList(path, params, next);
+        scanned++;
+        if (!ahead.songs.length) {
+          next = null;
+          prefetched = null;
+          break;
+        }
+        if (ahead.songs.some((node) => !seen.has(idOf(node)))) {
+          prefetched = ahead;
+          break;
+        }
+        next = nextOffset(ahead.total, next, ahead.songs.length);
+        prefetched = null;
+      }
     }
     if (playlist) playlist = { ...playlist, track_count: count(page.total) ?? playlist.track_count };
     return {
@@ -194,7 +211,7 @@ export function createCatalog(getHost, state, auth) {
     if (state.curated.has(id)) return state.curated.get(id);
     for (const category of CATEGORIES) {
       let offset = 0;
-      for (let page = 0; page < 20; page++) {
+      for (let page = 0; page < CURATED_SCAN_PAGES; page++) {
         const result = await curatedPage(category, offset);
         if (state.curated.has(id)) return state.curated.get(id);
         if (result.offset === null) break;
@@ -237,7 +254,14 @@ export function createCatalog(getHost, state, auth) {
     const next = { ...saved, pending: [...saved.pending], seen: [...saved.seen] };
     const seen = new Set(next.seen);
     // Keep one item of lookahead so a cursor never points at an empty final page.
-    while (next.pending.length <= PAGE && next.category < CATEGORIES.length) {
+    // Stop after a fixed number of upstream pages so a huge total cannot loop.
+    let scanned = 0;
+    while (
+      next.pending.length <= PAGE &&
+      next.category < CATEGORIES.length &&
+      scanned < CURATED_SCAN_PAGES
+    ) {
+      scanned++;
       const result = await curatedPage(CATEGORIES[next.category], next.offset);
       for (const playlist of result.items) {
         if (!seen.has(playlist.id)) {
@@ -253,9 +277,10 @@ export function createCatalog(getHost, state, auth) {
     }
     const items = next.pending.splice(0, PAGE);
     next.seen = [...seen];
+    const more = next.pending.length > 0 || next.category < CATEGORIES.length;
     return {
       items,
-      next_cursor: cursor("playlists", "", next.pending.length ? next : null),
+      next_cursor: cursor("playlists", "", more ? next : null),
     };
   }
 

@@ -75,7 +75,8 @@ export async function request(
   }
   if (response.status === 429)
     fail("rate_limited", "KaraFun is limiting requests.");
-  if (response.status !== 200) fail("network", "KaraFun request failed.");
+  if (typeof response.status !== "number" || response.status < 200 || response.status > 299)
+    fail("network", "KaraFun request failed.");
   const xml = parseXml(response.body);
   if (xml.name !== "response")
     fail("invalid_response", "KaraFun returned an invalid response.");

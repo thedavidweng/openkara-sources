@@ -35,15 +35,15 @@ function router(h, handle) {
 }
 async function pages(source, method, params = {}) {
   const items = [];
-  let cursor = null,
-    page;
-  do {
-    page = await source[method]({ ...params, cursor });
+  let cursor = null;
+  for (let calls = 0; calls < 40; calls++) {
+    const page = await source[method]({ ...params, cursor });
     items.push(...page.items);
+    if (!page.next_cursor) return items;
+    assert.notEqual(page.next_cursor, cursor, "pagination cursor did not advance");
     cursor = page.next_cursor;
-    assert.ok(items.length < 2000, "pagination must terminate");
-  } while (cursor);
-  return items;
+  }
+  assert.fail("pagination exceeded the page-call limit");
 }
 
 test("search pages IDs in listing order with batched hydration and exact metadata", async () => {
@@ -321,6 +321,8 @@ test("all cursor methods reject tampering, cross-method/query/playlist/user, exp
   await reject("liked_tracks", { cursor: search });
   await reject("playlist.tracks", { playlist_id: "pl:8", cursor: pl });
   await reject("playlists", { cursor: liked });
+  for (const token of [search, liked, pl, playlists])
+    assert.ok(state.cursors.has(token), "a mismatched cursor stays usable");
   state.credentials.user_id = "99";
   for (const [method, params, cursor] of [
     ["search", { query: "a" }, search],
@@ -329,6 +331,7 @@ test("all cursor methods reject tampering, cross-method/query/playlist/user, exp
     ["playlist.tracks", { playlist_id: "pl:9" }, pl],
   ]) {
     await reject(method, { ...params, cursor });
+    assert.ok(state.cursors.has(cursor), "a user mismatch keeps the cursor");
   }
   state.credentials.user_id = "42";
   const expiring = await seed("search", { query: "expiry" });
@@ -447,6 +450,58 @@ test("every cursor expires at exactly 30 minutes and accepts the previous millis
   assert.equal(h.calls.length, before);
 });
 
+test("search skips duplicate lookahead pages until a new track", async () => {
+  const { source, h } = fixture();
+  await signIn(source, h);
+  const repeat = response('<list total_found="100"><song id="1"/></list>');
+  h.queue.push(
+    response('<list total_found="100"><song id="1"/></list>'),
+    response(`<list>${song("1")}</list>`),
+    repeat,
+    repeat,
+    response('<list total_found="4"><song id="2"/></list>'),
+  );
+  const first = await source.search({ query: "fixture" });
+  assert.deepEqual(
+    first.items.map((track) => track.id),
+    ["1"],
+  );
+  assert.ok(first.next_cursor);
+  h.queue.push(response(`<list>${song("2")}</list>`));
+  const second = await source.search({ query: "fixture", cursor: first.next_cursor });
+  assert.deepEqual(
+    second.items.map((track) => track.id),
+    ["2"],
+  );
+});
+
+test("playlist listing stops scanning a repeated curated page and can resume", async () => {
+  const { source, h } = fixture();
+  await signIn(source, h);
+  let playlistCalls = 0;
+  h.request = async (wire) => {
+    h.calls.push(wire);
+    const url = new URL(wire.url);
+    if (url.pathname === "/setlist/list") return response("<list/>");
+    if (url.pathname === "/playlist/list") {
+      playlistCalls++;
+      return response('<playlists total="999999"><playlist id="9" title="Same"/></playlists>');
+    }
+    assert.fail(url.pathname);
+  };
+  const page = await source.playlists({});
+  assert.equal(playlistCalls, 20);
+  assert.deepEqual(
+    page.items.map((playlist) => playlist.id),
+    ["pl:9"],
+  );
+  assert.ok(page.next_cursor);
+  const again = await source.playlists({ cursor: page.next_cursor });
+  assert.equal(playlistCalls, 40);
+  assert.deepEqual(again.items, []);
+  assert.ok(again.next_cursor);
+});
+
 test("overlapping song pages deduplicate and replaying a cursor does not skip tracks", async () => {
   const { source, h } = fixture();
   await signIn(source, h);
@@ -501,15 +556,30 @@ test("hydration errors and sign-out during hydration never publish partial pages
   await assert.rejects(source.search({ query: "fixture" }), { code: "network" });
   assert.equal(state.cursors.size, 0);
   let release;
+  let markStarted;
+  const started = new Promise((resolve) => {
+    markStarted = resolve;
+  });
+  const deadline = setTimeout(() => markStarted("timeout"), 1000);
   h.queue.push(
     response('<list total_found="2"><song id="1"/></list>'),
-    () =>
-      new Promise((resolve) => {
+    () => {
+      markStarted("started");
+      return new Promise((resolve) => {
         release = resolve;
-      }),
+      });
+    },
   );
   const pending = source.search({ query: "fixture" });
-  while (!release) await new Promise((resolve) => setImmediate(resolve));
+  const winner = await Promise.race([
+    started,
+    pending.then(
+      () => "settled",
+      () => "settled",
+    ),
+  ]);
+  clearTimeout(deadline);
+  assert.equal(winner, "started");
   await source["auth.sign_out"]({});
   release(response(song("1")));
   await assert.rejects(pending, { code: "cancelled" });

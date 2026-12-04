@@ -16,16 +16,16 @@ export function issueCursor(host, state, method, key, position) {
 }
 export function redeemCursor(state, token, method, key) {
   const entry = state.cursors.get(token);
-  if (
-    !entry ||
-    entry.method !== method ||
-    entry.key !== key ||
-    entry.epoch !== state.epoch ||
-    entry.user_id !== state.credentials?.user_id ||
-    entry.expires <= Date.now()
-  ) {
+  if (!entry || entry.expires <= Date.now()) {
     state.cursors.delete(token);
     fail("invalid_cursor");
   }
+  if (
+    entry.method !== method ||
+    entry.key !== key ||
+    entry.epoch !== state.epoch ||
+    entry.user_id !== state.credentials?.user_id
+  )
+    fail("invalid_cursor");
   return entry.position;
 }

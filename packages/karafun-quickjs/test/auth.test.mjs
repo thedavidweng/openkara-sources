@@ -228,6 +228,20 @@ test("cancellation and sign out overtake in-flight opens without resurrecting cr
   }
 });
 
+test("a transport failure while polling keeps the unexpired challenge", async () => {
+  for (const bad of [() => { throw new Error("offline"); }, { status: 429, body: "" }]) {
+    const h = host(), state = createState(), source = createSource(h, state);
+    const qr = await start(source, h);
+    h.queue.push(bad);
+    const code = bad.status === 429 ? "rate_limited" : "network";
+    await assert.rejects(source["auth.poll"]({ challenge: qr.challenge }), { code });
+    assert.equal(state.challenge.id, qr.challenge);
+    assert.equal(state.challenge.status, "pending");
+    h.queue.push(approved, session());
+    assert.equal((await source["auth.poll"]({ challenge: qr.challenge })).state, "complete");
+  }
+});
+
 test("remote user zero, repeated device rejection, missing session key and invalid saved credentials never authenticate", async () => {
   for (const result of [
     response(
