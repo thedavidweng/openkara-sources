@@ -77,8 +77,8 @@ the published index.
 ## Development
 
 The NetEase dependency lock overrides `basic-ftp` to 6.2.6 for its directory parser
-security fixes and `node-forge` to 1.4.3, which rejects extra nested DigestAlgorithm
-elements (CVE-2026-85393). The real archive test checks a valid signature and the
+security fixes and `node-forge` to 1.4.4, which rejects extra nested DigestAlgorithm
+elements (CVE-2026-85393) and reads multi-prime RSA private keys correctly (CVE-2026-140099). The real archive test checks a valid signature and the
 malformed nested structure in the installed package. Drop each override once the
 upstream dependency resolves to a fixed version on its own.
 
