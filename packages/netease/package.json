@@ -12,6 +12,6 @@
   },
   "overrides": {
     "basic-ftp": "6.2.6",
-    "node-forge": "1.4.3"
+    "node-forge": "1.4.4"
   }
 }
