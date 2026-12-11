@@ -632,7 +632,13 @@ const methods = {
     if (!url) return { kind: "refusal", refusal: refusal("no_media") };
     const extension = typeof data.type === "string" ? data.type.toLowerCase() : "";
     if (!AUDIO_EXTENSIONS.includes(extension))
-      fail("internal", "NetEase returned an unsupported audio format");
+      return {
+        kind: "refusal",
+        refusal: refusal(
+          "unavailable",
+          `NetEase only offers this track as ${extension ? extension.toUpperCase() : "an unknown format"}, which OpenKara cannot play.`,
+        ),
+      };
     if (!manifest.media_origins.includes(url.origin))
       return {
         kind: "refusal",
