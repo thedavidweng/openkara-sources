@@ -138,6 +138,12 @@ resolved = await methods["media.resolve"]({ track_id: "7", purpose: "import" });
 assert.equal(resolved.kind, "media");
 assert.equal(requests.find((r) => r.uri === "/api/song/enhance/player/url/v1").data.level, "lossless");
 
+// An undecodable format (e.g. a cloud-uploaded APE) refuses as unavailable.
+responder = mediaReply("/api/song/enhance/player/url/v1", [{ ...goodUrl, url: "https://m801.music.126.net/a.ape", type: "ape" }]);
+resolved = await methods["media.resolve"]({ track_id: "7", purpose: "preview" });
+assert.equal(resolved.refusal.reason, "unavailable");
+assert.match(resolved.refusal.message, /APE/);
+
 // Undeclared media host keeps the unavailable refusal.
 responder = mediaReply("/api/song/enhance/player/url/v1", [{ ...goodUrl, url: "https://m9.music.126.net/a.flac" }]);
 resolved = await methods["media.resolve"]({ track_id: "7", purpose: "preview" });
