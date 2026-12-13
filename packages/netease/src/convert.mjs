@@ -23,7 +23,7 @@ const AUDIO_TYPES = {
   m4a: "audio/mp4",
 };
 export function contentTypeFor(extension) {
-  return AUDIO_TYPES[extension] ?? null;
+  return Object.hasOwn(AUDIO_TYPES, extension) ? AUDIO_TYPES[extension] : null;
 }
 
 export function safeCount(value) {
@@ -53,6 +53,12 @@ export function httpsUrl(value) {
   return url;
 }
 
+function originAllowed(allowedOrigins, origin) {
+  return allowedOrigins instanceof Set
+    ? allowedOrigins.has(origin)
+    : allowedOrigins.includes(origin);
+}
+
 /**
  * A directly usable, CDN-resized artwork Resource, or null when the URL is
  * missing or outside the manifest's resource origins. Resizing is NetEase's
@@ -60,7 +66,7 @@ export function httpsUrl(value) {
  */
 export function artworkResource(value, size, allowedOrigins) {
   const url = httpsUrl(value);
-  if (!url || !allowedOrigins.includes(url.origin)) return null;
+  if (!url || !originAllowed(allowedOrigins, url.origin)) return null;
   url.search = `?param=${size}y${size}`;
   url.hash = "";
   return { url: url.href, headers: {}, expires_at: null };
@@ -119,11 +125,14 @@ export function toTracks(songs, privileges, allowedResourceOrigins) {
     if (Number.isSafeInteger(privilege?.id)) byId.set(privilege.id, privilege);
   }
   const matchById = byId.size > 0;
-  return songs.flatMap((song, index) => {
+  const tracks = [];
+  for (let index = 0; index < songs.length; index += 1) {
+    const song = songs[index];
     const privilege = matchById ? byId.get(song?.id) : privileges[index];
     const track = toTrack(song, privilege, allowedResourceOrigins);
-    return track ? [track] : [];
-  });
+    if (track) tracks.push(track);
+  }
+  return tracks;
 }
 
 export function toPlaylist(playlist, allowedResourceOrigins) {

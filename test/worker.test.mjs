@@ -301,6 +301,17 @@ test("more than 16 concurrent requests returns busy", () =>
     for (const id of ids) await w.call("request.cancel", { request_id: id });
   }));
 
+test("several frames in one chunk each get a response", () =>
+  withWorker(async (w) => {
+    await w.handshake();
+    const frame = (id) => `${JSON.stringify({ id, method: "describe", params: {} })}\n`;
+    w.write(frame("batch-a") + frame("batch-b") + frame("batch-c"));
+    for (const id of ["batch-a", "batch-b", "batch-c"]) {
+      const response = await w.response(id);
+      assert.equal(response.result.session.state, "signed_out");
+    }
+  }));
+
 test("malformed frames are fatal and close the worker", async () => {
   const w = new Worker();
   try {
