@@ -12,11 +12,12 @@ const COPY = ["manifest.json", "package.json", "package-lock.json", "LICENSE", "
 const LICENSE_FILE = /^(licen[sc]e|copying|notice)(\.|-|$)/i;
 
 function walk(directory, visit) {
-  for (const name of readdirSync(directory).sort()) {
-    const path = join(directory, name);
-    const stat = lstatSync(path);
-    if (stat.isDirectory()) walk(path, visit);
-    else visit(path, stat);
+  const dirents = readdirSync(directory, { withFileTypes: true });
+  dirents.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  for (const dirent of dirents) {
+    const path = join(directory, dirent.name);
+    if (dirent.isDirectory()) walk(path, visit);
+    else visit(path, dirent);
   }
 }
 
@@ -77,11 +78,11 @@ function npm(args, cwd) {
 
 function collect(staging) {
   const entries = [];
-  walk(staging, (path, stat) => {
+  walk(staging, (path, dirent) => {
     const rel = relative(staging, path).split(sep).join("/");
-    if (stat.isSymbolicLink()) throw new Error(`symlink in package: ${rel} -> ${readlinkSync(path)}`);
-    if (!stat.isFile()) throw new Error(`unsupported file type: ${rel}`);
-    entries.push({ path: rel, data: readFileSync(path), mode: stat.mode });
+    if (dirent.isSymbolicLink()) throw new Error(`symlink in package: ${rel} -> ${readlinkSync(path)}`);
+    if (!dirent.isFile()) throw new Error(`unsupported file type: ${rel}`);
+    entries.push({ path: rel, data: readFileSync(path), mode: lstatSync(path).mode });
   });
   return entries;
 }

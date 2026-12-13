@@ -81,13 +81,37 @@ export function validateArchiveEntries(entries, manifest) {
 const SOURCE_ID = /^[a-z][a-z0-9_-]{0,63}$/;
 const SHA256 = /^[0-9a-f]{64}$/;
 
-function originProblem(origin) {
+export function parseHttpsUrl(urlString) {
   try {
-    const url = new URL(origin);
-    return url.protocol === "https:" && url.origin === origin && !url.username ? null : "not a canonical https origin";
+    const url = new URL(urlString);
+    if (url.protocol !== "https:" || !url.hostname || url.username || url.password) {
+      return null;
+    }
+    return url;
   } catch {
-    return "not a URL";
+    return null;
   }
+}
+
+export function isExactOrigin(originString) {
+  if (typeof originString !== "string") return false;
+  const url = parseHttpsUrl(originString);
+  if (!url) return false;
+  return url.origin === originString;
+}
+
+function originProblem(origin) {
+  if (typeof origin !== "string") return "not a URL";
+  const url = parseHttpsUrl(origin);
+  if (!url) {
+    try {
+      new URL(origin);
+      return "not a canonical https origin";
+    } catch {
+      return "not a URL";
+    }
+  }
+  return url.origin === origin ? null : "not a canonical https origin";
 }
 
 function artifactProblems(label, artifact, executable) {
