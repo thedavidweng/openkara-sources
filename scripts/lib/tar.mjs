@@ -27,14 +27,9 @@ function header({ name, prefix = "", size, mode, type }) {
   putString(block, 263, 2, "00");
   putString(block, 345, 155, prefix);
   let sum = 0;
-  for (const byte of block) sum += byte;
+  for (let index = 0; index < BLOCK; index += 1) sum += block[index];
   putString(block, 148, 8, `${sum.toString(8).padStart(6, "0")}\0 `);
   return block;
-}
-
-function padded(data) {
-  const remainder = data.length % BLOCK;
-  return remainder === 0 ? data : Buffer.concat([data, Buffer.alloc(BLOCK - remainder)]);
 }
 
 function paxRecord(key, value) {
@@ -55,24 +50,44 @@ function splitName(path) {
   return null;
 }
 
+function paddedLength(length) {
+  const remainder = length % BLOCK;
+  return remainder === 0 ? length : length + BLOCK - remainder;
+}
+
 /** entries: [{path, data: Buffer, mode}] with unique relative paths; output is sorted and reproducible. */
 export function writeTar(entries) {
-  const parts = [];
-  for (const entry of [...entries].sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))) {
+  const sorted = [...entries].sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+  const planned = sorted.map((entry, index) => {
     const mode = entry.mode & 0o111 ? 0o755 : 0o644;
     const split = splitName(entry.path);
-    if (split) {
-      parts.push(header({ ...split, size: entry.data.length, mode, type: "0" }));
-    } else {
-      const pax = Buffer.from(paxRecord("path", entry.path), "utf8");
-      parts.push(header({ name: "pax-header", size: pax.length, mode: 0o644, type: "x" }), padded(pax));
-      const fallback = `pax/${parts.length}`;
-      parts.push(header({ name: fallback, size: entry.data.length, mode, type: "0" }));
+    const item = { entry, mode, split, size: BLOCK + paddedLength(entry.data.length) };
+    if (!split) {
+      item.pax = Buffer.from(paxRecord("path", entry.path), "utf8");
+      item.fallback = `pax/${index + 1}`;
+      item.size += BLOCK + paddedLength(item.pax.length);
     }
-    parts.push(padded(entry.data));
+    return item;
+  });
+  const total = planned.reduce((sum, item) => sum + item.size, 0) + BLOCK * 2;
+  const output = Buffer.alloc(total);
+  let offset = 0;
+  for (const item of planned) {
+    if (!item.split) {
+      const paxHeader = header({ name: "pax-header", size: item.pax.length, mode: 0o644, type: "x" });
+      paxHeader.copy(output, offset);
+      offset += BLOCK;
+      item.pax.copy(output, offset);
+      offset += paddedLength(item.pax.length);
+      header({ name: item.fallback, size: item.entry.data.length, mode: item.mode, type: "0" }).copy(output, offset);
+    } else {
+      header({ ...item.split, size: item.entry.data.length, mode: item.mode, type: "0" }).copy(output, offset);
+    }
+    offset += BLOCK;
+    item.entry.data.copy(output, offset);
+    offset += paddedLength(item.entry.data.length);
   }
-  parts.push(Buffer.alloc(BLOCK * 2));
-  return Buffer.concat(parts);
+  return output;
 }
 
 function readString(block, offset, width) {
@@ -98,18 +113,30 @@ function parsePax(data) {
 
 const TYPES = { 0: "file", "\0": "file", 5: "directory", 1: "hardlink", 2: "symlink", 3: "char", 4: "block", 6: "fifo" };
 
-/** Returns [{path, type, mode, size, data}] where `type` is file|directory|other kinds. */
-export function readTar(buffer) {
+function isZeroBlock(block) {
+  for (let index = 0; index < BLOCK; index += 8) {
+    if (block.readBigUInt64BE(index) !== 0n) return false;
+  }
+  return true;
+}
+
+function checksum(block) {
+  let sum = 256;
+  for (let index = 0; index < 148; index += 1) sum += block[index];
+  for (let index = 156; index < BLOCK; index += 1) sum += block[index];
+  return sum;
+}
+
+/** Returns [{path, type, mode, size, data}] where `type` is file|directory|other kinds. Pass { copy: false } for zero-copy views. */
+export function readTar(buffer, { copy = true } = {}) {
   const entries = [];
   let offset = 0;
   let pending = {};
   while (offset + BLOCK <= buffer.length) {
     const block = buffer.subarray(offset, offset + BLOCK);
     offset += BLOCK;
-    if (block.every((byte) => byte === 0)) break;
-    let sum = 0;
-    for (let index = 0; index < BLOCK; index += 1) sum += index >= 148 && index < 156 ? 0x20 : block[index];
-    if (sum !== Number.parseInt(readString(block, 148, 8).trim() || "-1", 8)) throw new Error("tar checksum mismatch");
+    if (isZeroBlock(block)) break;
+    if (checksum(block) !== Number.parseInt(readString(block, 148, 8).trim() || "-1", 8)) throw new Error("tar checksum mismatch");
     const size = Number.parseInt(readString(block, 124, 12).trim() || "0", 8);
     const flag = String.fromCharCode(block[156]);
     const data = buffer.subarray(offset, offset + size);
@@ -133,7 +160,7 @@ export function readTar(buffer) {
       type,
       mode: Number.parseInt(readString(block, 100, 8).trim() || "0", 8),
       size,
-      data: Buffer.from(data),
+      data: copy ? Buffer.from(data) : data,
     });
   }
   return entries;
