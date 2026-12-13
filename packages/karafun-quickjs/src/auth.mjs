@@ -8,6 +8,8 @@ const POLL_MS = 2000;
 const QR_TTL_MS = 180000;
 const validText = (value) =>
   typeof value === "string" && value.length > 0 && value.length <= 4096;
+const isRetryable = (error) => error.code === "network" || error.code === "rate_limited";
+const needsRefresh = (error) => error.upstreamCode === "INVALID_SESSION" || Boolean(error.restart);
 
 function verified(xml, credentials) {
   const data = child(xml, "session");
@@ -167,8 +169,7 @@ export function createAuth(getHost, state) {
         return { state: "complete", ...result };
       } catch (error) {
         if (epoch !== state.epoch) return { state: "cancelled" };
-        const retryable = error.code === "network" || error.code === "rate_limited";
-        if (!retryable || Date.now() >= entry.expires) reset(state);
+        if (!isRetryable(error) || Date.now() >= entry.expires) reset(state);
         throw error;
       } finally {
         entry.polling = false;
@@ -208,8 +209,7 @@ export function createAuth(getHost, state) {
           );
         } catch (error) {
           current(epoch);
-          if (error.upstreamCode !== "INVALID_SESSION" && !error.restart)
-            throw error;
+          if (!needsRefresh(error)) throw error;
           result = await open(getHost(), credentials);
         }
         current(epoch);
@@ -222,7 +222,7 @@ export function createAuth(getHost, state) {
         return state.session;
       } catch (error) {
         current(epoch);
-        if (error.code === "network" || error.code === "rate_limited") throw error;
+        if (isRetryable(error)) throw error;
         reset(state, "expired");
         fail(
           "session_expired",
@@ -244,8 +244,7 @@ export function createAuth(getHost, state) {
       return result;
     } catch (error) {
       current(epoch);
-      if (error.upstreamCode !== "INVALID_SESSION" && !error.restart)
-        throw error;
+      if (!needsRefresh(error)) throw error;
     }
     const previousKey = state.credentials.sk;
     let openedKey = null;

@@ -9,8 +9,10 @@ const ATTRIBUTE = new RegExp(
   "y",
 );
 const ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
+const WHITESPACE = /\s+/y;
 
 function decode(value) {
+  if (!value.includes("&")) return value;
   return value.replace(/&([^;]*);|&/g, (whole, entity) => {
     if (Object.hasOwn(ENTITIES, entity)) return ENTITIES[entity];
     if (!/^#(?:[0-9]+|x[0-9a-fA-F]+)$/.test(entity ?? "")) invalid();
@@ -69,7 +71,10 @@ export function parseXml(input) {
       let rest = found[2],
         position = 0,
         attributes = 0;
-      while (position < rest.length && rest.slice(position).trim()) {
+      while (position < rest.length) {
+        WHITESPACE.lastIndex = position;
+        const trailing = WHITESPACE.exec(rest);
+        if (trailing && position + trailing[0].length === rest.length) break;
         ATTRIBUTE.lastIndex = position;
         const attr = ATTRIBUTE.exec(rest);
         if (
@@ -99,19 +104,27 @@ export const children = (node, name) =>
   (node?.children ?? []).filter(
     (item) => typeof item !== "string" && (!name || item.name === name),
   );
-export const child = (node, name) => children(node, name)[0] ?? null;
+export function child(node, name) {
+  for (const item of node?.children ?? [])
+    if (typeof item !== "string" && (!name || item.name === name)) return item;
+  return null;
+}
 export function descendants(node, name) {
   const result = [],
     pending = node ? [node] : [];
   while (pending.length) {
     const current = pending.pop();
     if (!name || current.name === name) result.push(current);
-    const nested = children(current);
-    for (let i = nested.length - 1; i >= 0; i--) pending.push(nested[i]);
+    for (let i = current.children.length - 1; i >= 0; i--) {
+      const nested = current.children[i];
+      if (typeof nested !== "string") pending.push(nested);
+    }
   }
   return result;
 }
 export function textOf(node) {
+  if (!node?.children.length) return "";
+  if (node.children.length === 1 && typeof node.children[0] === "string") return node.children[0];
   const parts = [],
     pending = node ? [...node.children].reverse() : [];
   while (pending.length) {

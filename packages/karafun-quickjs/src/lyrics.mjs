@@ -2,8 +2,12 @@
 import { child, children, descendants, valueOf } from "./xml.mjs";
 import { fail } from "./errors.mjs";
 
-const escape = (text) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;")
-  .replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+const ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
+const ESCAPABLE = /[&<>"]/g;
+const escape = (text) =>
+  !text.includes("&") && !text.includes("<") && !text.includes(">") && !text.includes('"')
+    ? text
+    : text.replace(ESCAPABLE, (char) => ESCAPES[char]);
 function timestamp(text) {
   const match = /^(\d{2}):([0-5]\d):([0-5]\d),(\d{3})$/.exec(text);
   if (!match) fail("invalid_response", "KaraFun returned invalid lyric timing.");
@@ -34,7 +38,8 @@ function timedLine(line, mapping) {
 const spans = (tokens) => tokens.map(t => `<span begin="${clock(t.start)}" end="${clock(t.end)}">${escape(t.text)}</span>`).join("");
 
 export function lyricsFrom(xml, stems) {
-  const leads = stems.filter(s => s.role === "lead_vocal"), assigned = new Set(), mapping = new Map();
+  const leads = stems.filter(s => s.role === "lead_vocal"), assigned = new Set(), mapping = new Map(),
+    stemsByEntry = new Map(stems.map(s => [s.entry_id, s]));
   const tracks = descendants(xml, "kfntrack");
   for (const track of tracks) {
     if (track.attributes.id === "10") continue;
@@ -44,7 +49,7 @@ export function lyricsFrom(xml, stems) {
   const agents = [];
   for (const track of tracks) {
     const { id, file_index, caption } = track.attributes;
-    const file = stems.find(s => s.entry_id === Number(file_index));
+    const file = stemsByEntry.get(Number(file_index));
     if (id === "10" || file?.role === "backing_vocal") {
       mapping.set(id, { backing: true });
       continue;
