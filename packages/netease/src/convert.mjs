@@ -23,7 +23,7 @@ const AUDIO_TYPES = {
   m4a: "audio/mp4",
 };
 export function contentTypeFor(extension) {
-  return AUDIO_TYPES[extension] ?? null;
+  return Object.hasOwn(AUDIO_TYPES, extension) ? AUDIO_TYPES[extension] : null;
 }
 
 export function safeCount(value) {
