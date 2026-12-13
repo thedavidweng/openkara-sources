@@ -65,7 +65,7 @@ export async function serve({ manifest, input, write, handle, onFatal = () => {}
     if (method === "request.cancel") {
       if (!isText(params.request_id)) throw new SourceError("invalid_request");
       const target = active.get(params.request_id);
-      if (!target || CONTROL_METHODS.has(target.method) || target.method === "request.cancel")
+      if (!target || CONTROL_METHODS.has(target.method))
         return { cancelled: false };
       target.controller.abort();
       return { cancelled: true };
@@ -128,16 +128,18 @@ export async function serve({ manifest, input, write, handle, onFatal = () => {}
   let buffered = Buffer.alloc(0);
   const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
   for await (const chunk of input) {
-    buffered = Buffer.concat([buffered, chunk]);
+    buffered = buffered.length === 0 ? chunk : Buffer.concat([buffered, chunk]);
+    let pos = 0;
     let newline;
-    while ((newline = buffered.indexOf(10)) !== -1) {
-      if (newline + 1 > MAX_LINE_BYTES) {
+    while ((newline = buffered.indexOf(10, pos)) !== -1) {
+      if (newline - pos + 1 > MAX_LINE_BYTES) {
         stopProtocol();
         break;
       }
-      let line = buffered.subarray(0, newline);
-      if (line.at(-1) === 13) line = line.subarray(0, -1);
-      buffered = buffered.subarray(newline + 1);
+      let end = newline;
+      if (end > pos && buffered[end - 1] === 13) end -= 1;
+      const line = buffered.subarray(pos, end);
+      pos = newline + 1;
       try {
         accept(decoder.decode(line));
       } catch {
@@ -145,6 +147,7 @@ export async function serve({ manifest, input, write, handle, onFatal = () => {}
       }
       if (fatal) break;
     }
+    buffered = pos === 0 ? buffered : buffered.subarray(pos);
     if (buffered.length >= MAX_LINE_BYTES) stopProtocol();
     if (fatal) break;
   }
