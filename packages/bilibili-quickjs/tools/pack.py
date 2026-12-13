@@ -25,6 +25,8 @@ FILES = [
     "manifest.json",
     "dist/entry.mjs",
     "src/main.mjs",
+    "src/format.mjs",
+    "src/auth.mjs",
     "LICENSE",
     "NOTICE",
     "SOURCES.md",
@@ -36,6 +38,13 @@ FILES = [
     "test/bilibili.mjs",
     "LICENSES/mygo-music-bilibili-MIT.txt",
 ]
+
+
+def gzip9(data):
+    raw = bytearray(gzip.compress(data, compresslevel=9, mtime=0))
+    # Python before 3.13 stores the host OS in this byte. 3.13 stores 255.
+    raw[9] = 255
+    return bytes(raw)
 
 
 def build_members():
@@ -83,7 +92,7 @@ def main():
         raise SystemExit("manifest entry must be dist/entry.mjs")
 
     tar_bytes = write_tar(build_members())
-    gz = gzip.compress(tar_bytes, compresslevel=9, mtime=0)
+    gz = gzip9(tar_bytes)
     archive = outdir / f"openkara-source-bilibili-{version}.tar.gz"
     archive.write_bytes(gz)
 
@@ -111,7 +120,7 @@ def main():
     import tempfile
     with tempfile.TemporaryDirectory(prefix="openkara-pack-verify-") as tmp:
         verify = Path(tmp) / "verify.tar.gz"
-        verify.write_bytes(gzip.compress(write_tar(build_members()), compresslevel=9, mtime=0))
+        verify.write_bytes(gzip9(write_tar(build_members())))
         if verify.read_bytes() != gz:
             raise SystemExit("reproducibility check failed: second build differs")
     print(json.dumps({k: meta[k] for k in ("file", "size", "sha256", "entry_sha256")}, indent=2))

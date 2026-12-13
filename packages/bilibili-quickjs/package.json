@@ -1,13 +1,13 @@
 {
   "name": "org.openkara.bilibili-quickjs",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "license": "AGPL-3.0-only",
   "type": "module",
   "scripts": {
     "bundle": "node tools/bundle.mjs --out dist/entry.mjs",
     "pack": "node tools/bundle.mjs --out dist/entry.mjs && python3 tools/pack.py --out dist",
-    "test": "node --check src/main.mjs && node --check tools/bundle.mjs && node test/bilibili.mjs && node tools/bundle.mjs --out /tmp/verify-bilibili-entry.mjs"
+    "test": "node --check src/main.mjs && node --check src/format.mjs && node --check src/auth.mjs && node --check tools/bundle.mjs && node test/bilibili.mjs && node tools/bundle.mjs --out /tmp/verify-bilibili-entry.mjs"
   },
   "devDependencies": {
     "esbuild": "0.28.1"

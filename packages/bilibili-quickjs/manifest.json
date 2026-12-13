@@ -3,7 +3,7 @@
   "package_id": "org.openkara.bilibili-quickjs",
   "publisher": "org.openkara",
   "source_id": "bilibili",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "minimum_host_version": "0.19.0",
   "protocol": {
     "majors": [
