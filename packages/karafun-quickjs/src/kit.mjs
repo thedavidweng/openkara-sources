@@ -61,7 +61,7 @@ export async function readKit(host, url, current) {
   }
   // The fourth header byte is the directory entry count.
   const header = await read(0, 4);
-  if (header.subarray(0, 3).some((byte, i) => byte !== [1, 206, 215][i]) || !header[3]) invalid();
+  if (header[0] !== 1 || header[1] !== 206 || header[2] !== 215 || !header[3]) invalid();
   const directory = new Map();
   let position = 4;
   while (directory.size < header[3]) {
@@ -97,6 +97,11 @@ export async function readKit(host, url, current) {
 export function stemsFrom(xml, request, directory) {
   const sizes = new Map(directory), used = new Set();
   const captions = descendants(request, "track").filter(n => n.attributes.type === "ld");
+  const captionsByEntry = new Map();
+  for (const caption of captions) {
+    const entry = Number(caption.attributes.index);
+    if (!captionsByEntry.has(entry)) captionsByEntry.set(entry, caption);
+  }
   let lead = 0;
   const stems = [];
   for (const file of descendants(xml, "file")) {
@@ -108,7 +113,7 @@ export function stemsFrom(xml, request, directory) {
     used.add(entry_id);
     const role = match[1] === "ins" ? "accompaniment" : match[1] === "bv" ? "backing_vocal" : "lead_vocal";
     const caption = role === "lead_vocal"
-      ? captions.find(n => Number(n.attributes.index) === entry_id)?.attributes.caption ??
+      ? captionsByEntry.get(entry_id)?.attributes.caption ??
         captions[lead]?.attributes.caption ?? match[2]?.replaceAll("_", " ") ?? null
       : null;
     stems.push({

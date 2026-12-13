@@ -1,115 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { child, children, descendants, textOf, valueOf } from "./xml.mjs";
+import { child, children, descendants, valueOf } from "./xml.mjs";
+import { PAGE, count, idOf, missingTrack, nextOffset, numericId, setlistSongs, toPlaylist, toTrack, unique } from "./catalog-format.mjs";
 import { issueCursor, redeemCursor } from "./cursor.mjs";
 import { fail } from "./errors.mjs";
 
-const PAGE = 50;
 const SEARCH_LOOKAHEAD_PAGES = 5;
 const CURATED_SCAN_PAGES = 20;
 const CATEGORIES = ["popularity", "theme", "news"];
-const numericId = (id) => typeof id === "string" && /^[1-9][0-9]{0,19}$/.test(id);
-const count = (value) =>
-  /^(?:0|[1-9][0-9]*)$/.test(value ?? "") && Number.isSafeInteger(Number(value))
-    ? Number(value)
-    : null;
-const clean = (value) => value.trim().replace(/\s+/g, " ");
-const unique = (values) => [...new Set(values)];
-const unavailable = () => ({
-  reason: "unavailable",
-  message: "This song is unavailable on KaraFun.",
-});
-const missingTrack = (id) => ({
-  id,
-  title: "Unavailable song",
-  artists: [],
-  album: null,
-  duration_ms: null,
-  artwork: null,
-  refusal: unavailable(),
-});
-function idOf(node) {
-  const id = node?.attributes.id;
-  if (!numericId(id)) fail("invalid_response");
-  return id;
-}
-function artwork(id) {
-  if (!id) return null;
-  if (!/^[A-Za-z0-9_-]{1,128}$/.test(id)) fail("invalid_response");
-  return {
-    url: `https://cdnaws.recis.io/i/api/${id}/sq250.jpg`,
-    headers: {},
-    expires_at: null,
-  };
-}
-function toTrack(node, listing, entitlement) {
-  const a = { ...node.attributes, ...listing?.attributes };
-  const tracks = children(child(node, "tracks"), "track");
-  const version = clean(valueOf(node, "version"));
-  const mods = children(child(node, "mods"), "mod")
-    .filter((mod) => mod.attributes.default === "1")
-    .map((mod) => clean(mod.attributes.caption ?? ""));
-  const summary = unique(
-    [
-      version,
-      ...mods,
-      a.duet === "1" || tracks.filter((t) => t.attributes.type === "ld").length > 1 ? "Duet" : "",
-      valueOf(node, "keys") ? `Key ${clean(valueOf(node, "keys"))}` : "",
-      valueOf(node, "year"),
-    ].filter(Boolean),
-  );
-  const duration = /^(?:0|[1-9][0-9]*)(?:\.[0-9]+)?$/.test(a.len ?? "")
-    ? Math.round(Number(a.len) * 1000)
-    : null;
-  return {
-    id: idOf(node),
-    title: clean(valueOf(node, "title")) || "Unavailable song",
-    artists: children(node, "artist")
-      .map((artist) => clean(textOf(artist)))
-      .filter(Boolean),
-    album: summary.join(" · ") || null,
-    duration_ms: Number.isSafeInteger(duration) ? duration : null,
-    artwork: artwork((child(node, "image") ?? child(node, "img"))?.attributes.id),
-    refusal:
-      a.unavailable === "1"
-        ? unavailable()
-        : a.preview === "1"
-          ? {
-              reason: "trial_clip",
-              message: "KaraFun only offers a short trial clip for this song.",
-            }
-          : a.restricted === "1"
-            ? { reason: "no_play_rights", message: "KaraFun restricts playback of this song." }
-            : entitlement(a),
-  };
-}
+
 function songList(xml) {
   const list = child(xml, "list");
   if (!list) fail("invalid_response");
   return list;
-}
-function nextOffset(totalValue, offset, length) {
-  const total = count(totalValue);
-  if (total !== null && length === 0 && offset < total) fail("invalid_response");
-  const next = offset + length;
-  return length > 0 && (total === null ? length === PAGE : next < total) ? next : null;
-}
-function setlistSongs(node) {
-  const values = child(node, "items");
-  const ids = values
-    ? children(values, "song").map((song) => song.attributes.id ?? valueOf(song, "id"))
-    : descendants(node, "item").map((item) => item.attributes.song);
-  if (!ids.every(numericId)) fail("invalid_response");
-  return unique(ids);
-}
-function toPlaylist(node, prefix) {
-  const a = node.attributes;
-  return {
-    id: `${prefix}:${idOf(node)}`,
-    name: clean(a.title ?? "") || clean(valueOf(node, "caption")) || "KaraFun playlist",
-    description: valueOf(node, "description") || null,
-    artwork: artwork(a.image_id ?? child(node, "image")?.attributes.id),
-    track_count: count(a.nb_items) ?? (child(node, "items") ? setlistSongs(node).length : null),
-  };
 }
 
 export function createCatalog(getHost, state, auth) {
@@ -129,9 +31,10 @@ export function createCatalog(getHost, state, auth) {
     for (let offset = 0; offset < requested.length; offset += 1000) {
       const batch = requested.slice(offset, offset + 1000);
       const xml = await auth.api("/song/info", {}, { form: { song: batch.join(",") } });
+      const batchIds = new Set(batch);
       for (const node of descendants(xml, "song")) {
         const id = idOf(node);
-        if (batch.includes(id)) found.set(id, toTrack(node, byId.get(id), auth.entitlement));
+        if (batchIds.has(id)) found.set(id, toTrack(node, byId.get(id), auth.entitlement));
       }
     }
     return found;
@@ -235,10 +138,11 @@ export function createCatalog(getHost, state, auth) {
     for (let offset = 0; offset < missing.length; offset += PAGE) {
       const batch = missing.slice(offset, offset + PAGE);
       const details = await auth.api("/setlist/get", { ids: batch.join(",") });
+      const batchIds = new Set(batch);
       const resolved = new Set();
       for (const node of descendants(details, "setlist")) {
         const id = idOf(node);
-        if (batch.includes(id)) {
+        if (batchIds.has(id)) {
           found.set(id, node);
           resolved.add(id);
         }
