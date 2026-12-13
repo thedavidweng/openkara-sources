@@ -97,7 +97,11 @@ export async function readKit(host, url, current) {
 export function stemsFrom(xml, request, directory) {
   const sizes = new Map(directory), used = new Set();
   const captions = descendants(request, "track").filter(n => n.attributes.type === "ld");
-  const captionsByEntry = new Map(captions.map(n => [Number(n.attributes.index), n]));
+  const captionsByEntry = new Map();
+  for (const caption of captions) {
+    const entry = Number(caption.attributes.index);
+    if (!captionsByEntry.has(entry)) captionsByEntry.set(entry, caption);
+  }
   let lead = 0;
   const stems = [];
   for (const file of descendants(xml, "file")) {

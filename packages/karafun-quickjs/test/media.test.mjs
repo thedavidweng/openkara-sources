@@ -5,6 +5,7 @@ import { createState } from "../src/state.mjs";
 import { parseXml, descendants, textOf } from "../src/xml.mjs";
 import { host, response, signIn, apiError, session } from "./support.mjs";
 import { kitBytes, songXml, stream, rangeReply, syllable } from "./media-fixtures.mjs";
+import { stemsFrom } from "../src/kit.mjs";
 
 async function setup(kind = "duet", xml = songXml(kind)) {
   const h = host(), state = createState(), source = createSource(h, state);
@@ -40,6 +41,12 @@ for (const [kind, count] of [["two", 2], ["solo", 3], ["duet", 4]]) {
     assert.ok(ranges.reduce((n, c) => n + rangeReply(bytes, c).body.length, 0) < 8 * 1024 * 1024);
   });
 }
+test("duplicate lead captions keep the first caption for an entry", () => {
+  const xml = parseXml('<karaoke><files><file index="2" label="ins.ogg"/><file index="4" label="ld.ogg"/></files></karaoke>');
+  const request = parseXml('<song><tracks><track type="ld" index="4" caption="First"/><track type="ld" index="4" caption="Second"/></tracks></song>');
+  const stems = stemsFrom(xml, request, [[1, 1], [2, 10], [4, 20]]);
+  assert.equal(stems.find(s => s.role === "lead_vocal").label, "First");
+});
 test("live song.xml layout reads duration from nested karaoke, then from the request length", async () => {
   const nested = songXml().replace('<karaoke duration="180.5">', '<root><karaoke version="1" duration="301.5"/>').replace(/<\/karaoke>$/, "</root>");
   const live = await setup("duet", nested);
