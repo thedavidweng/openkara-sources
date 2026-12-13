@@ -58,14 +58,20 @@ function paddedLength(length) {
 /** entries: [{path, data: Buffer, mode}] with unique relative paths; output is sorted and reproducible. */
 export function writeTar(entries) {
   const sorted = [...entries].sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
-  const planned = sorted.map((entry, index) => {
+  // The pax fallback name reproduces the original parts-counter numbering so
+  // rebuilt archives stay byte-identical across this refactor.
+  let partCount = 0;
+  const planned = sorted.map((entry) => {
     const mode = entry.mode & 0o111 ? 0o755 : 0o644;
     const split = splitName(entry.path);
     const item = { entry, mode, split, size: BLOCK + paddedLength(entry.data.length) };
     if (!split) {
       item.pax = Buffer.from(paxRecord("path", entry.path), "utf8");
-      item.fallback = `pax/${index + 1}`;
+      item.fallback = `pax/${partCount + 2}`;
       item.size += BLOCK + paddedLength(item.pax.length);
+      partCount += 4;
+    } else {
+      partCount += 2;
     }
     return item;
   });
