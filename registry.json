@@ -432,6 +432,43 @@
             "preview",
             "import"
           ]
+        },
+        {
+          "version": "1.0.2",
+          "protocol_majors": [
+            2
+          ],
+          "minimum_host_version": "0.21.0",
+          "size": 27798,
+          "integrity": "sha512-KrTxtEKnBhJlb/TCUiBK2Uzxdpo280ZlaSYYadz1YWEsp7AGQXE6xqyrYXCzem4Onw1lAPhP20fKPzGui/qq1A==",
+          "urls": [
+            "https://github.com/thedavidweng/openkara-sources/releases/download/qqmusic-quickjs-v1.0.2/openkara-source-qqmusic-1.0.2.tar.gz"
+          ],
+          "resource_origins": [
+            "https://c.y.qq.com",
+            "https://c6.y.qq.com",
+            "https://u.y.qq.com",
+            "https://y.gtimg.cn",
+            "https://qpic.y.qq.com"
+          ],
+          "media_origins": [
+            "https://ws.stream.qqmusic.qq.com",
+            "https://ws6.stream.qqmusic.qq.com",
+            "https://dl.stream.qqmusic.qq.com",
+            "https://isure.stream.qqmusic.qq.com",
+            "https://isure6.stream.qqmusic.qq.com",
+            "https://sjy.stream.qqmusic.qq.com",
+            "https://sjy6.stream.qqmusic.qq.com",
+            "https://aqqmusic.tc.qq.com"
+          ],
+          "capabilities": [
+            "search",
+            "playlists",
+            "playlist_tracks",
+            "track_details",
+            "preview",
+            "import"
+          ]
         }
       ]
     },
@@ -452,6 +489,39 @@
           "integrity": "sha512-+1EvNEdkYlvYcreS89HQKdqKW67StgbhJa8XimfYd6lbbwWx3T72BTr8XmRyVD+s/7r4K57x8wFJ8i6WK27ffQ==",
           "urls": [
             "https://github.com/thedavidweng/openkara-sources/releases/download/bilibili-quickjs-v1.0.0/openkara-source-bilibili-1.0.0.tar.gz"
+          ],
+          "resource_origins": [
+            "https://www.bilibili.com",
+            "https://api.bilibili.com",
+            "https://passport.bilibili.com",
+            "https://b23.tv",
+            "https://i0.hdslb.com",
+            "https://i1.hdslb.com",
+            "https://i2.hdslb.com"
+          ],
+          "media_origins": [
+            "https://upos-sz-mirrorcosov.bilivideo.com",
+            "https://upos-hz-mirrorakam.akamaized.net"
+          ],
+          "capabilities": [
+            "search",
+            "playlists",
+            "playlist_tracks",
+            "track_details",
+            "preview",
+            "import"
+          ]
+        },
+        {
+          "version": "1.0.1",
+          "protocol_majors": [
+            2
+          ],
+          "minimum_host_version": "0.19.0",
+          "size": 31575,
+          "integrity": "sha512-BqDTMX9U/YuwyYWd1PSMyi/5xMHU9U3xmIR1aT6A9IbW+e4tYtKmxY+bx7mnBU+mMdr1epZiggTe+0PjuD1jeg==",
+          "urls": [
+            "https://github.com/thedavidweng/openkara-sources/releases/download/bilibili-quickjs-v1.0.1/openkara-source-bilibili-1.0.1.tar.gz"
           ],
           "resource_origins": [
             "https://www.bilibili.com",
