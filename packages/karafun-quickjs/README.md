@@ -35,8 +35,8 @@ vocal stems. Duet lead stems carry the singer names.
 
 For an offline song, the request carries `offline=1`, and the result has the
 playing time after which KaraFun counts a play (`notifyplay`). The session
-reports the plan's `offline_limit` and `subscription_end_date`; without them the
-source refuses offline songs. `plays.report` sends offline plays to
+reports the plan's `offline_limit` and `subscription_end_date`. KaraFun decides
+on each request whether to give the song. `plays.report` sends offline plays to
 `/session/offlinenotify` with their age in seconds.
 
 `lyrics.get` converts the syllable timing in `song.xml` to word-timed TTML.

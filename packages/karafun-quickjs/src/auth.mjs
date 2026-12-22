@@ -15,10 +15,8 @@ const needsRefresh = (error) => error.upstreamCode === "INVALID_SESSION" || Bool
 function offlineRights(data) {
   const text = (name) => textOf(descendants(data, name)[0] ?? { children: [] }).trim();
   const limit = Number(text("offline_limit"));
-  if (!Number.isInteger(limit) || limit <= 0) return null;
   const end = text("subscription_end_date");
-  if (!/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/.test(end)) return null;
-  return { limit, valid_until: `${end.replace(" ", "T")}Z` };
+  return limit ? { limit, valid_until: end ? `${end.replace(" ", "T")}Z` : null } : null;
 }
 function verified(xml, credentials) {
   const data = child(xml, "session");

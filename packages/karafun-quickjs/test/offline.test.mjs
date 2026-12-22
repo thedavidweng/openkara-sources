@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createSource } from "../src/main.mjs";
-import { host, response, signIn } from "./support.mjs";
+import { apiError, host, response, signIn } from "./support.mjs";
 import { kitBytes, rangeReply, stream } from "./media-fixtures.mjs";
 
 const plan = (limit, end) =>
@@ -16,7 +16,8 @@ async function setup(extra) {
 test("the session carries the plan's offline terms", async () => {
   assert.deepEqual((await setup(plan(1000, "2030-01-31 23:59:59"))).session.offline,
     { limit: 1000, valid_until: "2030-01-31T23:59:59Z" });
-  for (const extra of ["", "<features><offline_limit>5</offline_limit></features>", plan(0, "2030-01-31 23:59:59"), plan(1000, "soon")])
+  assert.deepEqual((await setup(plan(1000, ""))).session.offline, { limit: 1000, valid_until: null });
+  for (const extra of ["", plan(0, "2030-01-31 23:59:59")])
     assert.equal((await setup(extra)).session.offline, null);
 });
 test("an offline song asks KaraFun for its offline copy and says when a play counts", async () => {
@@ -30,12 +31,13 @@ test("an offline song asks KaraFun for its offline copy and says when a play cou
   assert.equal(result.report_after_ms, 25000);
   assert.match(h.calls[before].url, /[?&]offline=1(&|$)/);
 });
-test("a plan without offline songs is refused before any request", async () => {
+test("KaraFun decides whether an offline song is allowed", async () => {
   const { h, source } = await setup("");
+  h.queue.push(apiError("NO_PLAY_RIGHTS"));
   const before = h.calls.length;
   const result = await source["media.resolve"]({ track_id: "7", purpose: "offline" });
   assert.equal(result.refusal.reason, "no_play_rights");
-  assert.equal(h.calls.length, before);
+  assert.equal(h.calls.length, before + 1);
 });
 test("offline plays are reported with their age", async () => {
   const { h, source } = await setup(plan(1000, "2030-01-31 23:59:59"));
