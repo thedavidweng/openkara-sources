@@ -67,10 +67,6 @@ export function createMedia(getHost, state, auth) {
     async "media.resolve"({ track_id, purpose } = {}) {
       if (purpose !== "preview" && purpose !== "offline") fail("unsupported_operation");
       const offline = purpose === "offline";
-      if (offline && !state.session.offline) {
-        auth.requireSession();
-        return refusal("no_play_rights", "Your KaraFun account does not include offline songs.");
-      }
       // Refresh the signed stream URL on each resolution, but reuse song.xml.
       const data = await load(track_id, { refresh: true, offline });
       if (data.kind === "refusal") return data;

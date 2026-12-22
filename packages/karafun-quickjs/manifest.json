@@ -3,7 +3,7 @@
   "package_id": "org.openkara.karafun-quickjs",
   "publisher": "org.openkara",
   "source_id": "karafun",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "minimum_host_version": "0.29.0",
   "protocol": { "majors": [2], "minor": 5 },
   "runtime": { "kind": "openkara-js", "major": 1 },
