@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { request } from "./api.mjs";
-import { child, valueOf } from "./xml.mjs";
+import { child, descendants, textOf, valueOf } from "./xml.mjs";
 import { reset } from "./state.mjs";
 import { fail } from "./errors.mjs";
 
@@ -11,6 +11,16 @@ const validText = (value) =>
 const isRetryable = (error) => error.code === "network" || error.code === "rate_limited";
 const needsRefresh = (error) => error.upstreamCode === "INVALID_SESSION" || Boolean(error.restart);
 
+// The number of songs the plan keeps offline, until the paid period ends.
+function offlineRights(data) {
+  const text = (name) => textOf(descendants(data, name)[0] ?? { children: [] }).trim();
+  const limit = Number(text("offline_limit"));
+  if (!Number.isInteger(limit) || limit <= 0) return null;
+  const end = text("subscription_end_date");
+  if (!end) return { limit, valid_until: null };
+  if (!/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/.test(end)) return null;
+  return { limit, valid_until: `${end.replace(" ", "T")}Z` };
+}
 function verified(xml, credentials) {
   const data = child(xml, "session");
   const user_id = valueOf(data, "user_id");
@@ -24,6 +34,7 @@ function verified(xml, credentials) {
         id: user_id,
         display_name: valueOf(data, "user_login") || "KaraFun account",
       },
+      offline: offlineRights(data),
     },
     credentials: {
       login: credentials.login,

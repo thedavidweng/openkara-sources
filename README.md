@@ -9,7 +9,7 @@ plus the release pipeline that publishes them.
 - `packages/netease-quickjs/` - protocol-2 port for the embedded QuickJS (`openkara-js`) engine in OpenKara 0.19+.
 - `packages/qqmusic-quickjs/` - QQ Music source for the embedded QuickJS (`openkara-js`) engine in OpenKara 0.19+.
 - `packages/bilibili-quickjs/` - Bilibili source for the embedded QuickJS (`openkara-js`) engine in OpenKara 0.19+.
-- `packages/karafun-quickjs/` - KaraFun subscription source (protocol 2.4) with separate vocal stems and duet lyrics for OpenKara 0.21+.
+- `packages/karafun-quickjs/` - KaraFun subscription source (protocol 2.5) with separate vocal stems, duet lyrics and offline songs for OpenKara 0.29+. Earlier apps get version 1.1.0.
 - `registry.json` - the Source Registry (format_version 1) document for OpenKara 0.19+.
 - `scripts/verify-registry.mjs` - validates `registry.json` format and release archives.
 - `scripts/verify-downloads.mjs` - downloads every archive in `registry.json` and checks its size and integrity. A daily workflow runs it.
@@ -36,13 +36,13 @@ In **Preferences → Online Sources → Streaming Sources**, open **Discover** t
 
 ## KaraFun (`packages/karafun-quickjs`)
 
-`org.openkara.karafun-quickjs` is a protocol-2.4 source for OpenKara 0.21 and later. It runs in the embedded `openkara-js` sandbox and connects directly to KaraFun. It does not use or require the KaraFun desktop app.
+`org.openkara.karafun-quickjs` is a protocol-2.5 source for OpenKara 0.29 and later. OpenKara 0.21 to 0.28 keeps version 1.1.0, which has no offline songs. It runs in the embedded `openkara-js` sandbox and connects directly to KaraFun. It does not use or require the KaraFun desktop app.
 
 Install and enable **KaraFun** from the official registry, open it in the OpenKara catalog, and choose **Sign in**. Scan the QR code and approve the connection in a browser signed in to the KaraFun account. The source restores the verified session after an OpenKara restart.
 
 An active KaraFun subscription is required for full-length playback. The source refuses restricted tracks and trial clips instead of presenting them as full songs. Signed-in users can search the catalog and browse KaraFun favorites, their own setlists, charts, curated playlists, genres, and songs similar to a given one. They can add or remove KaraFun favorites; setlists are read-only.
 
-KaraFun songs play through **Online Preview**, not Streaming Import. The source declares no `import` capability, so playback does not create library songs or playlists or retain permanent media copies. It supplies word-timed TTML lyrics, duet singer metadata, backing-vocal markup, and the accompaniment, lead-vocal, and backing-vocal channels available on each track.
+KaraFun songs play through **Online Preview**, not Streaming Import. The source declares no `import` capability, so playback does not create library songs or playlists. Subscribers can keep songs offline: OpenKara stores them encrypted, for the signed-in account only, within the number of songs and the period of the KaraFun plan, and reports offline plays to KaraFun. It supplies word-timed TTML lyrics, duet singer metadata, backing-vocal markup, and the accompaniment, lead-vocal, and backing-vocal channels available on each track.
 
 OpenKara shows level and mute controls only for the channels present. Its **Sound controls** also provide pitch adjustment from -6 to +6 semitones and tempo adjustment from 0.50x to 1.50x. Lyrics and transport use the same song clock during pitch, tempo, and seek changes.
 
