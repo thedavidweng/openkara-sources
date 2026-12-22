@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 
-test("bundle has no forbidden globals and describes protocol 2.4 without importing runtime dependencies", async () => {
+test("bundle has no forbidden globals and describes protocol 2.5 without importing runtime dependencies", async () => {
   execFileSync(process.execPath, ["tools/bundle.mjs"], {
     cwd: new URL("../", import.meta.url),
   });
@@ -12,7 +12,7 @@ test("bundle has no forbidden globals and describes protocol 2.4 without importi
     readFileSync(new URL("../manifest.json", import.meta.url), "utf8"),
   );
   const description = source.describe({ protocol_majors: [2] });
-  assert.deepEqual(description.protocol, { major: 2, minor: 4 });
+  assert.deepEqual(description.protocol, { major: 2, minor: 5 });
   assert.equal(description.package_id, "org.openkara.karafun-quickjs");
   assert.deepEqual(description.capabilities, manifest.capabilities);
   assert.equal(description.capabilities.includes("import"), false);

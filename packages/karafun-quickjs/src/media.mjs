@@ -9,7 +9,7 @@ const CACHE_BYTES = 4 * 1024 * 1024;
 const refusal = (reason, message) => ({ kind: "refusal", refusal: { reason, message } });
 
 export function createMedia(getHost, state, auth) {
-  async function load(id, refresh = false) {
+  async function load(id, { refresh = false, offline = false } = {}) {
     if (typeof id !== "string" || !/^[1-9][0-9]{0,15}$/.test(id)) fail("invalid_request");
     auth.requireSession();
     const epoch = state.epoch, user = state.credentials.user_id;
@@ -22,7 +22,7 @@ export function createMedia(getHost, state, auth) {
     const cached = state.xmlCache.get(key);
     if (cached && !refresh) return cached.data;
     let request;
-    try { request = await auth.api("/song/request", { song: id, offline: 0 }); }
+    try { request = await auth.api("/song/request", { song: id, offline: offline ? 1 : 0 }); }
     catch (error) {
       if (error.code === "no_play_rights") return refusal("no_play_rights", "KaraFun does not permit full-length playback of this song.");
       if (error.code === "not_found") return refusal("unavailable", "This KaraFun song is unavailable.");
@@ -47,6 +47,7 @@ export function createMedia(getHost, state, auth) {
     const seconds = Number(karaoke?.attributes.duration ?? song.attributes.len);
     const data = {
       kit, stems, url,
+      report_after_ms: Number(textOf(descendants(request, "notifyplay")[0] ?? { children: [] })) * 1000 || 0,
       duration_ms: Number.isFinite(seconds) && seconds > 0 ? Math.round(seconds * 1000) : null,
     };
     // Keep raw XML, not its much larger parsed tree, inside the bounded cache.
@@ -64,16 +65,35 @@ export function createMedia(getHost, state, auth) {
   }
   return {
     async "media.resolve"({ track_id, purpose } = {}) {
-      if (purpose !== "preview") fail("unsupported_operation");
+      if (purpose !== "preview" && purpose !== "offline") fail("unsupported_operation");
+      const offline = purpose === "offline";
+      if (offline && !state.session.offline) {
+        auth.requireSession();
+        return refusal("no_play_rights", "Your KaraFun account does not include offline songs.");
+      }
       // Refresh the signed stream URL on each resolution, but reuse song.xml.
-      const data = await load(track_id, true);
+      const data = await load(track_id, { refresh: true, offline });
       if (data.kind === "refusal") return data;
       return {
         kind: "multitrack",
         container: { format: "kit_mux_v1", url: data.url, headers: {}, expires_at: null,
           size_bytes: data.kit.size, duration_ms: data.duration_ms },
         stems: data.stems,
+        ...(offline ? { report_after_ms: data.report_after_ms } : {}),
       };
+    },
+    // KaraFun counts offline songs from "song seconds-ago mod" entries, where
+    // mod 0 is the song without variations.
+    async "plays.report"({ plays } = {}) {
+      if (!Array.isArray(plays) || !plays.length || plays.length > 100) fail("invalid_request");
+      const now = Date.now();
+      const entries = plays.map(({ track_id, played_at }) => {
+        const age = Math.max(0, Math.round((now - Date.parse(played_at)) / 1000));
+        if (!/^[1-9][0-9]{0,15}$/.test(track_id) || !Number.isFinite(age)) fail("invalid_request");
+        return `${track_id} ${age} 0`;
+      });
+      await auth.api("/session/offlinenotify", { plays: entries.join(",") });
+      return {};
     },
     async "lyrics.get"({ track_id } = {}) {
       const data = await load(track_id);

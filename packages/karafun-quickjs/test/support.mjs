@@ -5,9 +5,9 @@ export const response = (body) => ({
   status: 200,
   body: `<response status="OK">${body}</response>`,
 });
-export const session = (id = "42", plan = "S", key = "test-key") =>
+export const session = (id = "42", plan = "S", key = "test-key", extra = "") =>
   response(
-    `<session><key>${key}</key><user_id>${id}</user_id><user_login>Fixture account</user_login><plan caption="Premium">${plan}</plan><use_full_catalog>0</use_full_catalog></session>`,
+    `<session><key>${key}</key><user_id>${id}</user_id><user_login>Fixture account</user_login><plan caption="Premium">${plan}</plan><use_full_catalog>0</use_full_catalog>${extra}</session>`,
   );
 export const apiError = (
   code,
@@ -58,8 +58,8 @@ export async function start(source, h) {
   h.queue.push(session("0", "F", "anon-key"), requestQR);
   return source["auth.start"]({});
 }
-export async function signIn(source, h, plan = "S") {
+export async function signIn(source, h, plan = "S", extra = "") {
   const qr = await start(source, h);
-  h.queue.push(approved, session("42", plan));
+  h.queue.push(approved, session("42", plan, "test-key", extra));
   return source["auth.poll"]({ challenge: qr.challenge });
 }

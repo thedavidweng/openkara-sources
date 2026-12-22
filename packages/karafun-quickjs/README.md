@@ -1,6 +1,6 @@
 # KaraFun QuickJS source
 
-Protocol 2.4 source for the `openkara-js` v1 sandbox. The source uses standalone
+Protocol 2.5 source for the `openkara-js` v1 sandbox. The source uses standalone
 QR remote login. It does not use the KaraFun desktop application or its data.
 
 ```sh
@@ -25,13 +25,19 @@ whether the song is a favorite. Restricted songs carry explicit
 playback refusals. Cursors expire after 30 minutes and are bound to the method,
 query or playlist, and signed-in user. Sign-out clears all cursors.
 
-`media.resolve` supports only `purpose: "preview"`. It refuses trial clips
+`media.resolve` supports `purpose: "preview"` and `purpose: "offline"`. It refuses trial clips
 (`preview="1"`, `<previewstartsec>`, or a `_pv.kit` stream) with `trial_clip`
 before it reads any song bytes. For a full-length song, it reads the `.kit`
 directory and the `song.xml` entry through bounded `Range` requests (64 KiB
 per request, 2 MiB in total). It then returns a `kit_mux_v1` multitrack
 descriptor with accompaniment, optional backing vocal, and one or more lead
 vocal stems. Duet lead stems carry the singer names.
+
+For an offline song, the request carries `offline=1`, and the result has the
+playing time after which KaraFun counts a play (`notifyplay`). The session
+reports the plan's `offline_limit` and `subscription_end_date`; without them the
+source refuses offline songs. `plays.report` sends offline plays to
+`/session/offlinenotify` with their age in seconds.
 
 `lyrics.get` converts the syllable timing in `song.xml` to word-timed TTML.
 Duet singers become `ttm:agent` declarations. The backing vocal track becomes
