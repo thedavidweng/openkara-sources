@@ -118,6 +118,7 @@ for (const method of ["search", "liked_tracks"]) {
     );
     assert.deepEqual(offsets, [0, 50, 100]);
     assert.equal(h.calls.filter((c) => c.method === "POST").length, 3);
+    assert.ok(items.every((t) => t.liked === (method === "liked_tracks")));
     assert.deepEqual(h.writes, []);
   });
 }

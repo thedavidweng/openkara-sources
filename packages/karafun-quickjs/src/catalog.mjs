@@ -68,8 +68,10 @@ export function createCatalog(getHost, state, auth) {
       seen.add(id);
       return true;
     });
-    const ids = listings.map(idOf),
-      found = await hydrate(ids, listings);
+    const ids = listings.map(idOf);
+    // Favorites can also change in KaraFun after they were first read.
+    if (method === "liked_tracks") for (const id of ids) (await favorites()).add(id);
+    const found = await hydrate(ids, listings);
     // Search can advertise a total and then return an empty page. That ends
     // the cursor, matching lookahead. Other lists still reject that shape.
     const searchEnded = method === "search" && raw.length === 0;
