@@ -83,7 +83,7 @@ async function run() {
       return typeof next === "function" ? next(wire) : next;
     },
   });
-  check(source.describe({ protocol_majors: [2] }).protocol.minor === 4);
+  check(source.describe({ protocol_majors: [2] }).protocol.minor === 5);
   check(textOf(parseXml('<a x="&quot;"><b/>A&amp;B<![CDATA[<c>]]></a>')) === "A&B<c>");
   queue.push(
     session("0"),

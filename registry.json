@@ -560,8 +560,8 @@
             2
           ],
           "minimum_host_version": "0.29.0",
-          "size": 66749,
-          "integrity": "sha512-xvljFrKaI4R4dh+KZCT55U4ooSs2zOl1TXAdQmYZxtKeBfJZytKMiKN2dhFhn+PvgGF2JeCW2FRQ2/hwyBylbQ==",
+          "size": 66719,
+          "integrity": "sha512-5OYPpqVLTAEUa9tpCeS/yujYCuBpBWSFaiQKIM6C3WwLDFtyrtGcYicVre3Ja7f8r7bpFXzqxbc7QFj/ADWXoA==",
           "urls": [
             "https://github.com/thedavidweng/openkara-sources/releases/download/karafun-quickjs-v1.2.0/openkara-source-karafun-1.2.0.tar.gz"
           ],

@@ -16,9 +16,7 @@ async function setup(extra) {
 test("the session carries the plan's offline terms", async () => {
   assert.deepEqual((await setup(plan(1000, "2030-01-31 23:59:59"))).session.offline,
     { limit: 1000, valid_until: "2030-01-31T23:59:59Z" });
-  assert.deepEqual((await setup("<features><offline_limit>5</offline_limit></features>")).session.offline,
-    { limit: 5, valid_until: null });
-  for (const extra of ["", plan(0, "2030-01-31 23:59:59"), plan(1000, "soon")])
+  for (const extra of ["", "<features><offline_limit>5</offline_limit></features>", plan(0, "2030-01-31 23:59:59"), plan(1000, "soon")])
     assert.equal((await setup(extra)).session.offline, null);
 });
 test("an offline song asks KaraFun for its offline copy and says when a play counts", async () => {

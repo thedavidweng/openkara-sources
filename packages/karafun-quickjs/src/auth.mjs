@@ -17,7 +17,6 @@ function offlineRights(data) {
   const limit = Number(text("offline_limit"));
   if (!Number.isInteger(limit) || limit <= 0) return null;
   const end = text("subscription_end_date");
-  if (!end) return { limit, valid_until: null };
   if (!/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/.test(end)) return null;
   return { limit, valid_until: `${end.replace(" ", "T")}Z` };
 }
