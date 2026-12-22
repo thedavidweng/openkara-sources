@@ -3,9 +3,9 @@
   "package_id": "org.openkara.karafun-quickjs",
   "publisher": "org.openkara",
   "source_id": "karafun",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "minimum_host_version": "0.21.0",
-  "protocol": { "majors": [2], "minor": 3 },
+  "protocol": { "majors": [2], "minor": 4 },
   "runtime": { "kind": "openkara-js", "major": 1 },
   "entry": "dist/entry.mjs",
   "name": "KaraFun",
@@ -18,7 +18,9 @@
     "playlist_tracks",
     "track_details",
     "preview",
-    "lyrics"
+    "lyrics",
+    "similar_tracks",
+    "like_tracks"
   ],
   "authentication": { "flow": "plugin", "presentations": ["qr"] },
   "requires_authentication": [
@@ -28,7 +30,9 @@
     "playlist.tracks",
     "tracks.get",
     "media.resolve",
-    "lyrics.get"
+    "lyrics.get",
+    "similar_tracks",
+    "tracks.like"
   ],
   "resource_origins": [
     "https://api.karafun.com",

@@ -1,6 +1,6 @@
 # KaraFun QuickJS source
 
-Protocol 2.3 source for the `openkara-js` v1 sandbox. The source uses standalone
+Protocol 2.4 source for the `openkara-js` v1 sandbox. The source uses standalone
 QR remote login. It does not use the KaraFun desktop application or its data.
 
 ```sh
@@ -16,9 +16,12 @@ Paid consumer plans use `plan != "F"`, not the B2B `use_full_catalog` flag.
 Only an unambiguous single-device conflict is retried automatically.
 
 The source implements authentication, the signed XML client, search, track
-details, favorites, and read-only Streaming Playlists. User setlists appear
-before curated playlists. Song metadata is hydrated in batches and includes
-artwork, key, year, and duet/version details. Restricted songs carry explicit
+details, favorites, similar songs, and Streaming Playlists. One `playlists`
+call returns the user's setlists, KaraFun's charts, curated playlists, and
+genres, each marked with its `section`. `tracks.like` adds a song to the KaraFun
+favorites or removes it. Setlists are read-only. Song metadata is hydrated in
+batches and includes artwork, original key, release year, singer count, and
+whether the song is a favorite. Restricted songs carry explicit
 playback refusals. Cursors expire after 30 minutes and are bound to the method,
 query or playlist, and signed-in user. Sign-out clears all cursors.
 

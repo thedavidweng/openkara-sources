@@ -8,6 +8,7 @@ export function createState() {
     cursors: new Map(),
     xmlCache: new Map(),
     curated: new Map(),
+    favorites: null,
   };
 }
 export function reset(state, status = "signed_out") {
@@ -18,4 +19,5 @@ export function reset(state, status = "signed_out") {
   state.cursors.clear();
   state.xmlCache.clear();
   state.curated.clear();
+  state.favorites = null;
 }

@@ -48,7 +48,7 @@ test("duplicate lead captions keep the first caption for an entry", () => {
   assert.equal(stems.find(s => s.role === "lead_vocal").label, "First");
 });
 test("live song.xml layout reads duration from nested karaoke, then from the request length", async () => {
-  const nested = songXml().replace('<karaoke duration="180.5">', '<root><karaoke version="1" duration="301.5"/>').replace(/<\/karaoke>$/, "</root>");
+  const nested = songXml().replace('<karaoke duration="180.5">', '<root><karaoke version="1" duration="301.5">').replace(/<\/karaoke>$/, "</karaoke></root>");
   const live = await setup("duet", nested);
   live.enqueue();
   const result = await resolve(live.source);
@@ -59,6 +59,16 @@ test("live song.xml layout reads duration from nested karaoke, then from the req
   bare.h.queue.push(response(`<song len="299" free="0"><stream>${stream}</stream></song>`));
   bare.h.queue.push(wire => rangeReply(bare.bytes, wire), wire => rangeReply(bare.bytes, wire));
   assert.equal((await resolve(bare.source)).container.duration_ms, 299000);
+});
+test("duet variants in <mods> do not repeat the lyrics", async () => {
+  const main = songXml();
+  const plain = await setup("duet", main);
+  plain.enqueue();
+  const expected = (await lyrics(plain.source)).lyrics.text;
+  const variant = `<mod>${main.replace(/<files>.*<\/files>/, "")}</mod>`;
+  const live = await setup("duet", `<root>${main}<mods>${variant}${variant}</mods></root>`);
+  live.enqueue();
+  assert.equal((await lyrics(live.source)).lyrics.text, expected);
 });
 test("the fourth kit byte is the directory entry count", async () => {
   for (const [count, valid] of [[5, true], [0, false], [6, false]]) {

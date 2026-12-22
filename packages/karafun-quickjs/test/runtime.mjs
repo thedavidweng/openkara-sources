@@ -83,7 +83,7 @@ async function run() {
       return typeof next === "function" ? next(wire) : next;
     },
   });
-  check(source.describe({ protocol_majors: [2] }).protocol.minor === 3);
+  check(source.describe({ protocol_majors: [2] }).protocol.minor === 4);
   check(textOf(parseXml('<a x="&quot;"><b/>A&amp;B<![CDATA[<c>]]></a>')) === "A&B<c>");
   queue.push(
     session("0"),
@@ -125,9 +125,9 @@ async function run() {
   check(wire.url.includes("query=%21%27%28%29%2A%20%E4%B8%AD%E6%96%87&sk="));
   check(/^[a-f0-9]{64}$/.test(wire.headers["X-Request-Signature"]));
   check(wire.body === "song=1%2C2");
-  queue.push(ok('<list total_found="2"><song id="1"/></list>'), ok(song("1")), ok('<list total_found="2"><song id="2"/></list>'));
+  queue.push(ok('<list total_found="2"><song id="1"/></list>'), ok('<list total="1"><song id="1"/></list>'), ok(song("1")), ok('<list total_found="2"><song id="2"/></list>'));
   const page = await fixture.search({ query: "fixture" });
-  check(page.items[0].album === "Key G" && page.next_cursor);
+  check(page.items[0].key === "G" && page.items[0].liked && page.next_cursor);
   check(page.items[0].artwork.url.endsWith("/fixture/sq250.jpg"));
   const beforeInvalid = calls.length;
   try {
@@ -146,12 +146,15 @@ async function run() {
     ok(
       '<list><setlist id="9"><caption>Fixture setlist</caption><items><song><id>1</id></song></items></setlist></list>',
     ),
+    ok('<list total="385"><song id="1"/></list>'),
+    ok('<playlists total="0"/>'),
     ok('<playlists total="1"><playlist id="8" title="Fixture curated" image_id="cover-8" nb_items="2"><description>Fixture description</description></playlist></playlists>'),
     ok('<playlists total="1"><playlist id="8"/></playlists>'),
-    ok('<playlists total="0"/>'),
+    ok('<styles><style filter="st_38" count="9" image_id="genre">Rock</style></styles>'),
+    ok(song("1")),
   );
   const playlists = await fixture.playlists({});
-  check(playlists.items[0].id === "setlist:9" && playlists.items[1].id === "pl:8");
+  check(playlists.items[0].id === "setlist:9" && playlists.items[2].id === "pl:8" && playlists.items[3].section === "genres");
   queue.push(
     ok(
       '<list><setlist id="9"><caption>Fixture setlist</caption><items><song><id>1</id></song></items></setlist></list>',
@@ -162,9 +165,9 @@ async function run() {
     (await fixture["playlist.tracks"]({ playlist_id: "setlist:9" })).playlist.name ===
       "Fixture setlist",
   );
-  const curated = playlists.items[1];
+  const curated = playlists.items[2];
   check(curated.name === "Fixture curated" && curated.description === "Fixture description");
-  check(curated.artwork.url.endsWith("/cover-8/sq250.jpg") && curated.track_count === 2);
+  check(curated.artwork.url.endsWith("/cover-8/sq500.jpg") && curated.track_count === 2);
   queue.push(ok('<list total="2"><song id="2"/></list>'), ok(song("2")));
   const curatedFirst = await fixture["playlist.tracks"]({ playlist_id: "pl:8" });
   check(curatedFirst.items[0].id === "2" && curatedFirst.next_cursor);

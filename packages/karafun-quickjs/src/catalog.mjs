@@ -1,12 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { child, children, descendants, valueOf } from "./xml.mjs";
-import { PAGE, count, idOf, missingTrack, nextOffset, numericId, setlistSongs, toPlaylist, toTrack, unique } from "./catalog-format.mjs";
+import { PAGE, count, idOf, missingTrack, nextOffset, numericId, setlistSongs, toGenre, toPlaylist, toTrack, unique } from "./catalog-format.mjs";
 import { issueCursor, redeemCursor } from "./cursor.mjs";
 import { fail } from "./errors.mjs";
 
 const SEARCH_LOOKAHEAD_PAGES = 5;
-const CURATED_SCAN_PAGES = 20;
-const CATEGORIES = ["popularity", "theme", "news"];
 
 function songList(xml) {
   const list = child(xml, "list");
@@ -24,8 +22,18 @@ export function createCatalog(getHost, state, auth) {
   const cursor = (method, key, next) =>
     next === null ? null : issueCursor(getHost(), state, method, key, next);
 
+  const songFilter = (filters) => ({ filters, show_restricted: 0, show_explicit: 1 });
+  async function favorites() {
+    if (!state.favorites) {
+      const list = songList(await auth.api("/song/list", { ...songFilter("favorites"), limit: 0, offset: 0 }));
+      state.favorites = new Set(children(list, "song").map(idOf));
+    }
+    return state.favorites;
+  }
+
   async function hydrate(ids, listings = []) {
-    const found = new Map(),
+    const liked = await favorites(),
+      found = new Map(),
       byId = new Map(listings.map((node) => [idOf(node), node]));
     const requested = unique(ids);
     for (let offset = 0; offset < requested.length; offset += 1000) {
@@ -34,7 +42,10 @@ export function createCatalog(getHost, state, auth) {
       const batchIds = new Set(batch);
       for (const node of descendants(xml, "song")) {
         const id = idOf(node);
-        if (batchIds.has(id)) found.set(id, toTrack(node, byId.get(id), auth.entitlement));
+        if (batchIds.has(id)) found.set(id, {
+          ...toTrack(node, byId.get(id), auth.entitlement),
+          liked: liked.has(id),
+        });
       }
     }
     return found;
@@ -93,41 +104,39 @@ export function createCatalog(getHost, state, auth) {
     };
   }
 
-  async function curatedPage(category, offset) {
-    const xml = await auth.api("/playlist/list", { cat: category, limit: PAGE, offset });
-    const list = child(xml, "playlists");
-    if (!list) fail("invalid_response");
-    const raw = children(list, "playlist");
-    const items = raw.map(node => {
-      const playlist = toPlaylist(node, "pl");
-      const existing = state.curated.get(playlist.id);
-      if (!existing) {
-        state.curated.set(playlist.id, playlist);
-        return playlist;
-      }
-      // Keep the canonical object shared with pending playlist pages.
-      if (existing.name === "KaraFun playlist") existing.name = playlist.name;
-      for (const field of ["description", "artwork", "track_count"])
-        existing[field] ??= playlist[field];
-      return existing;
-    });
-    return { items, offset: nextOffset(list.attributes.total_found ?? list.attributes.total, offset, raw.length) };
-  }
-  async function curatedSummary(id) {
-    if (state.curated.has(id)) return state.curated.get(id);
-    for (const category of CATEGORIES) {
-      let offset = 0;
-      for (let page = 0; page < CURATED_SCAN_PAGES; page++) {
-        const result = await curatedPage(category, offset);
-        if (state.curated.has(id)) return state.curated.get(id);
-        if (result.offset === null) break;
-        offset = result.offset;
-      }
-    }
-    fail("not_found");
+  // Every list KaraFun publishes, by playlist id. KaraFun returns each one whole.
+  async function curated() {
+    if (state.curated.size) return state.curated;
+    // One request first: it renews a stale session once, not once per list.
+    const newest = songList(await auth.api("/song/list", { ...songFilter("news"), limit: 1, offset: 0 }));
+    const [charts, themes, latest, styles, covers] = await Promise.all([
+      auth.api("/playlist/list", { cat: "popularity" }),
+      auth.api("/playlist/list", { cat: "theme" }),
+      auth.api("/playlist/list", { cat: "news" }),
+      auth.api("/style/list", { no_favorite: 1 }),
+      hydrate(children(newest, "song").map(idOf)),
+    ]);
+    const [cover] = covers.values();
+    const lists = (xml) => children(child(xml, "playlists") ?? fail("invalid_response"), "playlist");
+    const all = [
+      {
+        id: "news",
+        name: "New Releases",
+        description: null,
+        artwork: cover?.artwork ?? null,
+        track_count: count(newest.attributes.total),
+        section: "charts",
+      },
+      ...lists(charts).map((node) => toPlaylist(node, "pl", "charts")),
+      ...lists(themes).concat(lists(latest)).map((node) => toPlaylist(node, "pl", "featured")),
+      ...children(child(styles, "styles") ?? fail("invalid_response"), "style").map(toGenre),
+    ];
+    for (const playlist of all)
+      if (!state.curated.has(playlist.id)) state.curated.set(playlist.id, playlist);
+    return state.curated;
   }
 
-  async function initialPlaylists() {
+  async function setlists() {
     const xml = await auth.api("/setlist/list");
     if (!child(xml, "list") && !child(xml, "setlists")) fail("invalid_response");
     const nodes = descendants(xml, "setlist"),
@@ -149,46 +158,7 @@ export function createCatalog(getHost, state, auth) {
       }
       if (resolved.size !== batch.length) fail("invalid_response");
     }
-    return {
-      pending: [...found.values()].map((n) => toPlaylist(n, "setlist")),
-      category: 0,
-      offset: 0,
-      seen: [],
-    };
-  }
-  async function playlists(params) {
-    const saved = position(params, "playlists", "") ?? (await initialPlaylists());
-    const next = { ...saved, pending: [...saved.pending], seen: [...saved.seen] };
-    const seen = new Set(next.seen);
-    // Keep one item of lookahead so a cursor never points at an empty final page.
-    // Stop after a fixed number of upstream pages so a huge total cannot loop.
-    let scanned = 0;
-    while (
-      next.pending.length <= PAGE &&
-      next.category < CATEGORIES.length &&
-      scanned < CURATED_SCAN_PAGES
-    ) {
-      scanned++;
-      const result = await curatedPage(CATEGORIES[next.category], next.offset);
-      for (const playlist of result.items) {
-        if (!seen.has(playlist.id)) {
-          next.pending.push(playlist);
-          seen.add(playlist.id);
-        }
-      }
-      const offset = result.offset;
-      if (offset === null) {
-        next.category++;
-        next.offset = 0;
-      } else next.offset = offset;
-    }
-    const items = next.pending.splice(0, PAGE);
-    next.seen = [...seen];
-    const more = next.pending.length > 0 || next.category < CATEGORIES.length;
-    return {
-      items,
-      next_cursor: cursor("playlists", "", more ? next : null),
-    };
+    return [...found.values()].map((n) => toPlaylist(n, "setlist", "personal"));
   }
 
   return {
@@ -204,31 +174,43 @@ export function createCatalog(getHost, state, auth) {
         "liked_tracks",
         "",
         "/song/list",
-        {
-          filters: "favorites",
-          show_restricted: 0,
-          show_explicit: 1,
-        },
+        songFilter("favorites"),
         saved,
       );
     },
-    playlists,
+    async playlists(params) {
+      position(params, "playlists", "");
+      const personal = await setlists();
+      return { items: [...personal, ...(await curated()).values()], next_cursor: null };
+    },
+    async similar_tracks(params) {
+      const id = params?.track_id;
+      if (!numericId(id)) fail("invalid_request");
+      const saved = position(params, "similar_tracks", id);
+      return trackPage("similar_tracks", id, "/song/list", songFilter(`si_${id}`), saved);
+    },
+    async "tracks.like"(params) {
+      auth.requireSession();
+      const { track_id: id, liked } = params ?? {};
+      if (!numericId(id) || typeof liked !== "boolean") fail("invalid_request");
+      const saved = await favorites();
+      await auth.api(liked ? "/favorite/add" : "/favorite/remove", {}, { form: { song: id } });
+      if (liked) saved.add(id);
+      else saved.delete(id);
+      return { liked };
+    },
     async "playlist.tracks"(params) {
       const id = params?.playlist_id;
-      if (typeof id !== "string" || !/^(setlist|pl):[1-9][0-9]{0,19}$/.test(id))
+      if (typeof id !== "string" || !/^(news|(setlist|pl|st):[1-9][0-9]{0,19})$/.test(id))
         fail("invalid_request");
       let saved = position(params, "playlist.tracks", id);
-      if (id.startsWith("pl:")) {
-        const playlist = saved?.playlist ?? await curatedSummary(id);
+      if (!id.startsWith("setlist:")) {
+        const playlist = saved?.playlist ?? (await curated()).get(id) ?? fail("not_found");
         return trackPage(
           "playlist.tracks",
           id,
           "/song/list",
-          {
-            filters: `pl_${id.slice(3)}`,
-            show_restricted: 0,
-            show_explicit: 1,
-          },
+          songFilter(id.replace(":", "_")),
           saved,
           playlist,
         );
@@ -237,7 +219,7 @@ export function createCatalog(getHost, state, auth) {
         const xml = await auth.api("/setlist/get", { ids: id.slice(8) });
         const node = descendants(xml, "setlist").find((n) => n.attributes.id === id.slice(8));
         if (!node) fail("not_found");
-        saved = { ids: setlistSongs(node), offset: 0, playlist: toPlaylist(node, "setlist") };
+        saved = { ids: setlistSongs(node), offset: 0, playlist: toPlaylist(node, "setlist", "personal") };
       }
       const ids = saved.ids.slice(saved.offset, saved.offset + PAGE),
         found = await hydrate(ids);

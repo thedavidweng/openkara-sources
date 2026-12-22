@@ -37,7 +37,9 @@ function timedLine(line, mapping) {
 }
 const spans = (tokens) => tokens.map(t => `<span begin="${clock(t.start)}" end="${clock(t.end)}">${escape(t.text)}</span>`).join("");
 
-export function lyricsFrom(xml, stems) {
+export function lyricsFrom(song, stems) {
+  // <mods> repeats the lyrics for each way to split a duet.
+  const xml = song.name === "karaoke" ? song : descendants(song, "karaoke")[0];
   const leads = stems.filter(s => s.role === "lead_vocal"), assigned = new Set(), mapping = new Map(),
     stemsByEntry = new Map(stems.map(s => [s.entry_id, s]));
   const tracks = descendants(xml, "kfntrack");
