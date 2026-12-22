@@ -32,7 +32,7 @@ OpenKara includes the official registry by default. Its URL is:
 https://raw.githubusercontent.com/thedavidweng/openkara-sources/main/registry.json
 ```
 
-In **Preferences → Online Sources → Streaming Sources**, open **Discover** to review and install packages such as `org.openkara.netease-quickjs`. New installations start disabled and must be enabled from **Installed**.
+In **Preferences → Online Sources → Streaming Sources**, open **Discover** to review and install packages such as `org.openkara.netease-quickjs`. If a source is off after installation, turn it on in **Installed**.
 
 ## KaraFun (`packages/karafun-quickjs`)
 
