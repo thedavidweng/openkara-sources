@@ -12,6 +12,7 @@ plus the release pipeline that publishes them.
 - `packages/karafun-quickjs/` - KaraFun subscription source (protocol 2.3) with separate vocal stems and duet lyrics for OpenKara 0.21+.
 - `registry.json` - the Source Registry (format_version 1) document for OpenKara 0.19+.
 - `scripts/verify-registry.mjs` - validates `registry.json` format and release archives.
+- `scripts/verify-downloads.mjs` - downloads every archive in `registry.json` and checks its size and integrity. A daily workflow runs it.
 - `scripts/build-package.mjs` - stages a package, runs `npm ci --omit=dev --ignore-scripts`, writes a
   reproducible `.tar.gz` plus a `.meta.json` (size, sha256) and a third-party license inventory.
 - `scripts/build-index.mjs` - merges the new release into the previously published index and signs it.
@@ -31,7 +32,7 @@ OpenKara includes the official registry by default. Its URL is:
 https://raw.githubusercontent.com/thedavidweng/openkara-sources/main/registry.json
 ```
 
-In **Preferences → Online Sources → Streaming Sources**, open **Discover** to review and install packages such as `org.openkara.netease-quickjs`. New installations start disabled and must be enabled from **Installed**.
+In **Preferences → Online Sources → Streaming Sources**, open **Discover** to review and install packages such as `org.openkara.netease-quickjs`. If a source is off after installation, turn it on in **Installed**.
 
 ## KaraFun (`packages/karafun-quickjs`)
 
@@ -65,6 +66,14 @@ runtime is only installed if its size and sha256 match a signed index entry.
 - Key rotation: sign with `--key-slot next` once a host release trusting it is out.
 
 ## Releasing
+
+QuickJS packages (`packages/*-quickjs`):
+
+1. Bump the version in `manifest.json`, `package.json` and `package-lock.json`. Any change to the packed files needs a new version.
+2. Run `npm run pack` in the package and add the printed size and integrity to `registry.json`. CI rebuilds the archive and compares it.
+3. Merge to `main`, then immediately run `git tag <source>-quickjs-v<version> && git push origin <source>-quickjs-v<version>`. OpenKara cannot install the version until this release exists.
+
+NetEase package for OpenKara 0.17/0.18 (`packages/netease`):
 
 1. Bump the version in `packages/netease/manifest.json` and `package.json`.
 2. Merge to `main` with CI green.
