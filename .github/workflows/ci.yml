@@ -26,3 +26,15 @@ jobs:
       - run: npm test
       - name: Verify registry format
         run: node scripts/verify-registry.mjs
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.15.2"
+      - name: Verify each QuickJS package matches its registry entry
+        run: |
+          for package in packages/*-quickjs; do
+            source="$(basename "$package" -quickjs)"
+            version="$(node -p "require('./$package/package.json').version")"
+            npm ci --prefix "$package"
+            npm run pack --prefix "$package"
+            node scripts/verify-registry.mjs --archive "$package/dist/openkara-source-$source-$version.tar.gz" --version "$version"
+          done
