@@ -555,15 +555,15 @@
       "license": "AGPL-3.0-only",
       "versions": [
         {
-          "version": "1.0.0",
+          "version": "1.0.1",
           "protocol_majors": [
             2
           ],
           "minimum_host_version": "0.21.0",
-          "size": 64512,
-          "integrity": "sha512-/lIdW+hYinxG2HEK/ADYevdy8Zf9yRr3FvMGyHbtgtgIDHLOgq5iaOQkfJN6b9svMjc6d9iSmsu8a7ZrG4g/qg==",
+          "size": 65274,
+          "integrity": "sha512-6w6F6nGgkrnfNfLrEiyRDptI1fL4Hl0V3BwHr9zu22vXMcQBVWeeQ9vbJ3boXep/FTZJjyj4y9wegT40sXcveA==",
           "urls": [
-            "https://github.com/thedavidweng/openkara-sources/releases/download/karafun-quickjs-v1.0.0/openkara-source-karafun-1.0.0.tar.gz"
+            "https://github.com/thedavidweng/openkara-sources/releases/download/karafun-quickjs-v1.0.1/openkara-source-karafun-1.0.1.tar.gz"
           ],
           "resource_origins": [
             "https://api.karafun.com",
