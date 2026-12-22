@@ -28,11 +28,11 @@ export function idOf(node) {
   if (!numericId(id)) fail("invalid_response");
   return id;
 }
-export function artwork(id) {
+export function artwork(id, size = 250) {
   if (!id) return null;
   if (!/^[A-Za-z0-9_-]{1,128}$/.test(id)) fail("invalid_response");
   return {
-    url: `https://cdnaws.recis.io/i/api/${id}/sq250.jpg`,
+    url: `https://cdnaws.recis.io/i/api/${id}/sq${size}.jpg`,
     headers: {},
     expires_at: null,
   };
@@ -40,20 +40,6 @@ export function artwork(id) {
 export function toTrack(node, listing, entitlement) {
   const a = { ...node.attributes, ...listing?.attributes };
   const tracks = children(child(node, "tracks"), "track");
-  const version = clean(valueOf(node, "version"));
-  const mods = children(child(node, "mods"), "mod")
-    .filter((mod) => mod.attributes.default === "1")
-    .map((mod) => clean(mod.attributes.caption ?? ""));
-  const keys = valueOf(node, "keys");
-  const summary = unique(
-    [
-      version,
-      ...mods,
-      a.duet === "1" || tracks.filter((t) => t.attributes.type === "ld").length > 1 ? "Duet" : "",
-      keys ? `Key ${clean(keys)}` : "",
-      valueOf(node, "year"),
-    ].filter(Boolean),
-  );
   const duration = /^(?:0|[1-9][0-9]*)(?:\.[0-9]+)?$/.test(a.len ?? "")
     ? Math.round(Number(a.len) * 1000)
     : null;
@@ -63,9 +49,12 @@ export function toTrack(node, listing, entitlement) {
     artists: children(node, "artist")
       .map((artist) => clean(textOf(artist)))
       .filter(Boolean),
-    album: summary.join(" · ") || null,
+    album: null,
     duration_ms: Number.isSafeInteger(duration) ? duration : null,
     artwork: artwork((child(node, "image") ?? child(node, "img"))?.attributes.id),
+    key: clean(valueOf(node, "keys")) || null,
+    release_year: count(valueOf(node, "year")),
+    singers: tracks.filter((t) => t.attributes.type === "ld").length || null,
     refusal:
       a.unavailable === "1"
         ? unavailable()
@@ -93,13 +82,26 @@ export function setlistSongs(node) {
   if (!ids.every(numericId)) fail("invalid_response");
   return unique(ids);
 }
-export function toPlaylist(node, prefix) {
+export function toGenre(node) {
+  const { filter = "", image_id, count: total } = node.attributes;
+  if (!/^st_[1-9][0-9]{0,19}$/.test(filter)) fail("invalid_response");
+  return {
+    id: filter.replace("_", ":"),
+    name: clean(textOf(node)),
+    description: null,
+    artwork: artwork(image_id, 500),
+    track_count: count(total),
+    section: "genres",
+  };
+}
+export function toPlaylist(node, prefix, section) {
   const a = node.attributes;
   return {
     id: `${prefix}:${idOf(node)}`,
     name: clean(a.title ?? "") || clean(valueOf(node, "caption")) || "KaraFun playlist",
     description: valueOf(node, "description") || null,
-    artwork: artwork(a.image_id ?? child(node, "image")?.attributes.id),
+    artwork: artwork(a.image_id ?? child(node, "image")?.attributes.id, 500),
     track_count: count(a.nb_items) ?? (child(node, "items") ? setlistSongs(node).length : null),
+    section,
   };
 }
