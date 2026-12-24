@@ -817,6 +817,48 @@
           ]
         }
       ]
+    },
+    {
+      "package_id": "org.openkara.kugou-quickjs",
+      "source_id": "kugou",
+      "name": "KuGou Music",
+      "description": "Search KuGou Music with word-timed lyrics, and preview or import full-length tracks you are permitted to play.",
+      "license": "AGPL-3.0-only",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "protocol_majors": [
+            2
+          ],
+          "minimum_host_version": "0.21.0",
+          "size": 31787,
+          "integrity": "sha512-aD+JXa8knbQVp9hw2sgL1VN+wXnQ8Auryf12q4AZSPfls7hsIti+KwAPETehgbFER2NMUBkI6ivCPITQGdZLTQ==",
+          "urls": [
+            "https://github.com/thedavidweng/openkara-sources/releases/download/kugou-quickjs-v1.0.0/openkara-source-kugou-1.0.0.tar.gz"
+          ],
+          "resource_origins": [
+            "https://complexsearch.kugou.com",
+            "https://gateway.kugou.com",
+            "https://wwwapi.kugou.com",
+            "https://lyrics.kugou.com",
+            "https://imge.kugou.com",
+            "https://singerimg.kugou.com"
+          ],
+          "media_origins": [
+            "https://webfs.kugou.com",
+            "https://webfs.tx.kugou.com",
+            "https://sharefs.kugou.com",
+            "https://sharefs.tx.kugou.com"
+          ],
+          "capabilities": [
+            "search",
+            "track_details",
+            "preview",
+            "import",
+            "lyrics"
+          ]
+        }
+      ]
     }
   ]
 }

@@ -1,0 +1,17 @@
+OpenKara KuGou Music QuickJS source (org.openkara.kugou-quickjs)
+Copyright David Weng and contributors.
+
+This package is distributed under AGPL-3.0-only (see LICENSE). It is a
+Streaming Source plugin for OpenKara and runs on the embedded QuickJS
+(`openkara-js`) runtime: `dist/entry.mjs` is a single self-contained ES module
+built from `src/` (the AGPL corresponding source) with the pinned
+devDependency esbuild@0.28.1 (see package.json/package-lock.json).
+
+The KRC lyrics decoding follows bitbyte404/mygo-music-kugou-lite (see
+SOURCES.md), MIT licensed. Its license text, which names its copyright
+holders, is included in LICENSES/mygo-music-kugou-lite-MIT.txt.
+
+dist/entry.mjs includes fflate, Copyright (c) 2023 Arjun Barrett, MIT licensed
+(LICENSES/fflate-MIT.txt).
+
+esbuild is a development-only dependency and is not shipped.
