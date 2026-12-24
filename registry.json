@@ -831,8 +831,8 @@
             2
           ],
           "minimum_host_version": "0.21.0",
-          "size": 31787,
-          "integrity": "sha512-aD+JXa8knbQVp9hw2sgL1VN+wXnQ8Auryf12q4AZSPfls7hsIti+KwAPETehgbFER2NMUBkI6ivCPITQGdZLTQ==",
+          "size": 32248,
+          "integrity": "sha512-Up1RKVw5toBwnr8IhJuq3RgK2BOuZljPzsrtQbL2tN4je96cFJ/3qxkWBoIZwH0zyHuE07LInxm7b3YUe22Ajg==",
           "urls": [
             "https://github.com/thedavidweng/openkara-sources/releases/download/kugou-quickjs-v1.0.0/openkara-source-kugou-1.0.0.tar.gz"
           ],

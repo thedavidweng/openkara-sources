@@ -8,8 +8,9 @@ const KEY = [64, 71, 97, 119, 94, 50, 116, 71, 81, 54, 49, 45, 206, 210, 110, 10
 const HEADER = 4; // "krc1"
 const LINE = /^\[(\d+),(\d+)\](.*)$/;
 const WORD = /<(\d+),(\d+),-?\d+>([^<]*)/g;
-// "作词：…" and the like. A singer's name before a colon belongs to the song.
-const CREDIT = /^(?!\s*[(（]?(?:男|女|合)\s*[)）]?\s*[：:])[^：:]{1,40}[：:]/;
+// "词：…", "制作人 Produced by：…" and the like. A singer's name before a colon belongs to the song.
+const CREDIT =
+  /^(?=[^：:]{1,60}[：:])[^：:]*(?:词|曲|编|制作|监制|录音|录制|混音|母带|和声|和音|合声|伴唱|演唱|原唱|翻唱|歌手|吉他|贝斯|鼓|琴|键盘|弦|笛|箫|琵琶|二胡|萨克斯|乐|出品|发行|企划|策划|统筹|推广|设计|总监|工程|版权|\b(?:OP|SP|PGM)\b|by\b|lyric|compos|arrang|produc|mix|master|vocal|guitar|bass|drum|keyboard|piano|string|record|engineer|studio|publish|music)/i;
 const ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
 
 const escapeXml = (text) => text.replace(/[&<>"]/g, (char) => ESCAPES[char]);
@@ -41,8 +42,9 @@ function wordSpan({ start, end, text }) {
 // The first lines name the song and its makers; KuGou times them like lyrics.
 export function krcToTtml(krc) {
   const lines = krc.split(/\r?\n/).map(parseLine).filter(Boolean);
-  let first = lines[0]?.text.includes(" - ") ? 1 : 0;
-  while (first < lines.length && CREDIT.test(lines[first].text)) first++;
+  const credit = (n) => n < lines.length && CREDIT.test(lines[n].text);
+  let first = lines[0]?.text.includes(" - ") && credit(1) ? 1 : 0;
+  while (credit(first)) first++;
   const body = lines
     .slice(first)
     .map((line) => `<p begin="${seconds(line.start)}" end="${seconds(line.end)}">${line.words.map(wordSpan).join("").trim()}</p>`)
