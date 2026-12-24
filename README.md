@@ -14,7 +14,7 @@ To write a source of your own, start from [openkara-source-template](https://git
 | [Bilibili](packages/bilibili) | favorites folders | none | 0.19+ |
 | [KaraFun](packages/karafun) | everything, with a subscription | word-timed, duets | 0.29+ |
 
-In OpenKara, open **Preferences > Online Sources > Discover** to install them. OpenKara knows the registry of this repository, `https://raw.githubusercontent.com/thedavidweng/openkara-sources/main/registry.json`, from the start. An older OpenKara gets the newest version that supports it.
+In OpenKara, open **Settings > Online Sources > Discover** to install them. OpenKara knows the registry of this repository, `https://raw.githubusercontent.com/thedavidweng/openkara-sources/main/registry.json`, from the start. An older OpenKara gets the newest version that supports it.
 
 ## Layout
 

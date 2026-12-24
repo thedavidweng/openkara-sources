@@ -78,7 +78,7 @@ const commands = {
       }
     });
     server.listen(Number(port), "127.0.0.1", () => {
-      console.log(`\nIn OpenKara, open Preferences > Online Sources > Discover > Source registries and add\n\n  ${base}/registry.json\n\nAfter a change, choose Check for updates there and update the source.`);
+      console.log(`\nIn OpenKara, open Settings > Online Sources > Discover > Source registries and add\n\n  ${base}/registry.json\n\nAfter a change, choose Check for updates there and update the source.`);
     });
   },
 
