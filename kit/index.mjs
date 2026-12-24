@@ -217,8 +217,9 @@ const ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
 const seconds = (ms) => `${(ms / 1000).toFixed(3)}s`;
 
 function wordSpan({ start, end, text }) {
-  const [, lead, core, tail] = /^(\s*)(.*?)(\s*)$/s.exec(text);
-  return `${lead}<span begin="${seconds(start)}" end="${seconds(end)}">${core.replace(/[&<>"]/g, (char) => ESCAPES[char])}</span>${tail}`;
+  const lead = text.slice(0, text.length - text.trimStart().length);
+  const tail = text.slice(text.trimEnd().length);
+  return `${lead}<span begin="${seconds(start)}" end="${seconds(end)}">${text.trim().replace(/[&<>"]/g, (char) => ESCAPES[char])}</span>${tail}`;
 }
 
 /** Word-timed lines as the `Lyrics` that `lyrics.get` answers, or null without any. Times are milliseconds. */

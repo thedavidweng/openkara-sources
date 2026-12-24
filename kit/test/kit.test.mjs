@@ -141,7 +141,7 @@ test("the sandbox has only the language and openkara", async (t) => {
        }),
      };`,
   );
-  const { publicKey, privateKey } = crypto.generateKeyPairSync("rsa", { modulusLength: 1024 });
+  const { publicKey, privateKey } = crypto.generateKeyPairSync("rsa", { modulusLength: 2048 });
   const { call } = await loadSource(dir);
   const result = await call("search", { rsa: publicKey.export({ type: "spki", format: "pem" }) });
   assert.deepEqual(new Set(result.present), new Set(["undefined"]));
