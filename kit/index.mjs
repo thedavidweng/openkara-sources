@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 // The part of the kit that is bundled into a source. It answers the protocol
 // methods every source has to answer the same way (describe, the session and
 // the sign-in), so a source holds only what is particular to its service.
