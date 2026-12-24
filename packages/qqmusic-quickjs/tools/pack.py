@@ -27,6 +27,8 @@ FILES = [
     "src/main.mjs",
     "src/format.mjs",
     "src/auth.mjs",
+    "src/lyrics.mjs",
+    "src/qrc.mjs",
     "LICENSE",
     "NOTICE",
     "SOURCES.md",
@@ -36,6 +38,8 @@ FILES = [
     "tools/bundle.mjs",
     "tools/pack.py",
     "test/qqmusic.mjs",
+    "LICENSES/fflate-MIT.txt",
+    "LICENSES/go-BSD-3-Clause.txt",
     "LICENSES/mygo-plugin-qqmusic-MIT.txt",
 ]
 

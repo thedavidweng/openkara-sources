@@ -218,7 +218,7 @@ assert.equal(
 responder = lyricReply({ lrc: { lyric: `${credit}\n[00:01.00]Hi there` }, yrc: { lyric: "" } });
 lyrics = await methods["lyrics.get"]({ track_id: "7" });
 assert.deepEqual(lyrics.lyrics, { format: "lrc", text: "[00:01.00]Hi there\n" });
-for (const flag of ["nolyric", "uncollected"]) {
+for (const flag of ["nolyric", "uncollected", "pureMusic"]) {
   responder = lyricReply({ [flag]: true, lrc: { lyric: "[00:00.00]暂无歌词" } });
   assert.deepEqual(await methods["lyrics.get"]({ track_id: "7" }), { lyrics: null });
 }

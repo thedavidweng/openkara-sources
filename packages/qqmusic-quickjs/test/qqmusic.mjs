@@ -4,6 +4,10 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
+// QRC from QQ Music's format, encrypted with a reference implementation.
+const QRC =
+  "E61D5133E13F0F0BB28689112D1CBDBEF5623AC1FB75E50311BBC228B6615CEDB14CE2C999A91CF89D1D81ED4245AF87A816EC90F4F1D2AAFB8FAECE7853DC0188CA1393DEC744770C64BD9EE4051F9D6D18B49F75D8468AD473788908190841A26844094C7E3BAE7DDF3E708347C5894A60F5F2F3CAC0BD3ADBA7042182B2BCF264B12856669F037F072FA155EB0DD69635BD2EB8530C7DB065F4DC789D710807D135E1DC901F1D7DA2C2A51084A04BB03A3AA368A51B8B869F5177B41B8DE00C3ED1E13318A4B85E1A5C921E9C2ABBF0239A6C3832E43736FD5C2A3AB76D04FD42201488304A138FC711A2F22E8B288FD776785364DA214A2ECCFE3C196005925350B4B3AA6C4C05DC859F8182D7EDBD95ECC52A7E936A9A4026BFCE54CD1D79A6F3E6351673FDC109910D83267CF9";
+
 const manifest = JSON.parse(readFileSync(new URL("../manifest.json", import.meta.url), "utf8"));
 const declared = [...manifest.resource_origins, ...manifest.media_origins];
 
@@ -12,12 +16,18 @@ const info = { mid: song.songmid, name: "晴天", interval: 269, singer: song.si
 
 let vkey; // what the next vkey call answers
 let totalSize; // size the CDN reports for the next ranged media GET
+let lyrics; // what the next lyrics call answers
 let profileCookie; // cookie header of the last sign-in check
 let nick = "Listener";
 const requested = [];
 globalThis.openkara = {
   crypto: { randomBytes: (n) => new Uint8Array(n).fill(7) },
-  encoding: { base64Encode: () => "challenge" },
+  encoding: {
+    base64Encode: () => "challenge",
+    base64Decode: (text) => new Uint8Array(Buffer.from(text, "base64")),
+    hexDecode: (text) => new Uint8Array(Buffer.from(text, "hex")),
+    utf8Decode: (data) => new TextDecoder().decode(data),
+  },
   async request({ url, body, headers }) {
     const origin = /^https:\/\/[^/]+/.exec(url)?.[0];
     assert.ok(declared.includes(origin), `undeclared origin ${origin}`);
@@ -30,6 +40,7 @@ globalThis.openkara = {
     if (url.includes("client_search_cp"))
       return { status: 200, body: { data: { song: { list: [song, { songmid: "", songname: "x", singer: [] }], totalnum: 90 } } } };
     const req = JSON.parse(body);
+    if (req.req_0?.method === "GetPlayLyricInfo") return { status: 200, body: { code: 0, req_0: { code: 0, data: lyrics } } };
     if (req.req_0) return { status: 200, body: { code: 0, req_0: { data: vkey } } };
     const t0 = req.t0.param.song_mid === info.mid ? { code: 0, data: { track_info: info } } : { code: 404, data: { track_info: { mid: "" } } };
     return { status: 200, body: { code: 0, t0 } };
@@ -59,6 +70,34 @@ assert.deepEqual(got.items.map((track) => track.id), [info.mid]);
 assert.deepEqual((await run("tracks.get", { track_ids: ["missing"] })).missing_ids, ["missing"]);
 await denied("playlists", { cursor: null }, "authentication_required");
 
+const lyricsOf = async (data) => {
+  lyrics = data;
+  return (await run("lyrics.get", { track_id: info.mid })).lyrics;
+};
+const ttml = await lyricsOf({ qrc: 1, lyric: QRC });
+assert.equal(ttml.format, "ttml");
+assert.equal(
+  ttml.text,
+  '<tt xmlns="http://www.w3.org/ns/ttml"><body><div>' +
+    '<p begin="29.260s" end="32.790s"><span begin="29.260s" end="29.660s">故事的</span> <span begin="29.660s" end="30.000s">R&amp;B</span></p>' +
+    '<p begin="33.000s" end="34.000s"><span begin="33.000s" end="33.500s">男：</span><span begin="33.500s" end="34.000s">花(Live)</span></p>' +
+    "</div></body></tt>",
+  "credits are dropped, also after a quote that QQ Music leaves unescaped",
+);
+const base64 = (text) => Buffer.from(text).toString("base64");
+assert.deepEqual(await lyricsOf({ qrc: 0, lyric: base64("[ti:晴天]\n[00:00.00]晴天 - 周杰伦\n[00:02.25]词：周杰伦\n[00:29.26]故事的小黄花\n[00:32.71]\n") }), {
+  format: "lrc",
+  text: "[00:29.26]故事的小黄花\n",
+});
+// A singer's name and a first line with a dash are sung; only credits are not.
+assert.equal((await lyricsOf({ qrc: 0, lyric: base64("[00:01.00]制作人 Produced by：甲\n[00:02.00]周杰伦：故事的小黄花\n") })).text, "[00:02.00]周杰伦：故事的小黄花\n");
+assert.equal((await lyricsOf({ qrc: 0, lyric: base64("[00:10.00]Hello - goodbye\n[00:12.00]Stay\n") })).text, "[00:10.00]Hello - goodbye\n[00:12.00]Stay\n");
+assert.equal(await lyricsOf({ qrc: 0, lyric: base64("[00:00:00]此歌曲为没有填词的纯音乐，请您欣赏") }), null);
+assert.equal(await lyricsOf({ qrc: 0, lyric: "" }), null);
+await denied("lyrics.get", { track_id: "../x" }, "invalid_request");
+
+await denied("media.resolve", { track_id: info.mid, purpose: "preview" }, "authentication_required");
+await run("session.restore", { credentials: { uin: "o0123456", qm_keyst: "Q_H_L_key" } });
 const resolve = (purpose = "import") => run("media.resolve", { track_id: info.mid, purpose });
 const granted = { sip: ["http://aqqmusic.tc.qq.com/"], expiration: 80400, midurlinfo: [{ purl: "" }, { purl: "RS02003Qui1q2u1Zho.mp3?vkey=1" }] };
 

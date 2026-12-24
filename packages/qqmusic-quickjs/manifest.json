@@ -3,13 +3,13 @@
   "package_id": "org.openkara.qqmusic-quickjs",
   "publisher": "org.openkara",
   "source_id": "qqmusic",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "minimum_host_version": "0.21.0",
   "protocol": {
     "majors": [
       2
     ],
-    "minor": 0
+    "minor": 2
   },
   "runtime": {
     "kind": "openkara-js",
@@ -25,7 +25,8 @@
     "playlist_tracks",
     "track_details",
     "preview",
-    "import"
+    "import",
+    "lyrics"
   ],
   "authentication": {
     "flow": "web",
@@ -45,7 +46,8 @@
     ]
   },
   "requires_authentication": [
-    "playlists"
+    "playlists",
+    "media.resolve"
   ],
   "resource_origins": [
     "https://c.y.qq.com",

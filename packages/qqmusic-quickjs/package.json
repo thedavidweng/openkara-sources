@@ -1,6 +1,6 @@
 {
   "name": "org.openkara.qqmusic-quickjs",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "private": true,
   "license": "AGPL-3.0-only",
   "type": "module",
@@ -10,7 +10,8 @@
     "test": "node --check src/main.mjs && node --check src/format.mjs && node --check src/auth.mjs && node --check tools/bundle.mjs && node test/qqmusic.mjs && node tools/bundle.mjs --out /tmp/verify-qqmusic-entry.mjs"
   },
   "devDependencies": {
-    "esbuild": "0.28.1"
+    "esbuild": "0.28.1",
+    "fflate": "0.8.4"
   },
   "engines": {
     "node": ">=24 <25"

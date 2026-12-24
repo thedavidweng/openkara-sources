@@ -64,9 +64,9 @@ export function plainLrc(lrc) {
   return LRC_TIMED.test(text) ? `${text}\n` : null;
 }
 
-// `uncollected` and `nolyric` replies carry placeholder text such as "暂无歌词".
+// These replies carry placeholder text such as "暂无歌词" or "纯音乐，请欣赏".
 export function lyricsFrom(body) {
-  if (body?.uncollected === true || body?.nolyric === true) return null;
+  if (body?.uncollected === true || body?.nolyric === true || body?.pureMusic === true) return null;
   const ttml = yrcToTtml(body?.yrc?.lyric);
   if (ttml) return { format: "ttml", text: ttml };
   const lrc = plainLrc(body?.lrc?.lyric);
