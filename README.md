@@ -9,6 +9,7 @@ plus the release pipeline that publishes them.
 - `packages/netease-quickjs/` - protocol-2 port for the embedded QuickJS (`openkara-js`) engine in OpenKara 0.19+.
 - `packages/qqmusic-quickjs/` - QQ Music source for the embedded QuickJS (`openkara-js`) engine in OpenKara 0.19+.
 - `packages/bilibili-quickjs/` - Bilibili source for the embedded QuickJS (`openkara-js`) engine in OpenKara 0.19+.
+- `packages/kugou-quickjs/` - KuGou Music source with word-timed lyrics for the embedded QuickJS (`openkara-js`) engine in OpenKara 0.21+.
 - `packages/karafun-quickjs/` - KaraFun subscription source (protocol 2.5) with separate vocal stems, duet lyrics and offline songs for OpenKara 0.29+. OpenKara 0.21 to 0.28 gets version 1.1.0.
 - `registry.json` - the Source Registry (format_version 1) document for OpenKara 0.19+.
 - `scripts/verify-registry.mjs` - validates `registry.json` format and release archives.
