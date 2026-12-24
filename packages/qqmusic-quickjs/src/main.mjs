@@ -18,6 +18,7 @@ import {
   secure,
   toTracks,
 } from "./format.mjs";
+import { lyricsFrom } from "./lyrics.mjs";
 import { CHALLENGE_TTL_MS, REFERER, account, call, guid, musicu, requireSession, reset, state, verify } from "./auth.mjs";
 
 const SEARCH_PAGE = 30;
@@ -187,7 +188,23 @@ const methods = {
     return { items: toTracks(present), missing_ids };
   },
 
+  "lyrics.get": async ({ track_id: id }) => {
+    if (typeof id !== "string" || !TRACK_ID.test(id)) fail("invalid_request");
+    const { req_0: found } = await musicu({
+      comm: { ct: 24, cv: 0 },
+      req_0: {
+        module: "music.musichallSong.PlayLyricInfo",
+        method: "GetPlayLyricInfo",
+        param: { songMID: id, crypt: 0, ct: 24, cv: 0, qrc: 1 },
+      },
+    });
+    if (found.code !== 0) fail("internal", `QQ Music rejected the lyrics request (code ${found.code})`);
+    return { lyrics: lyricsFrom(found.data) };
+  },
+
+  // Signed out, QQ Music serves a short clip of nearly every track.
   "media.resolve": async ({ track_id: id, purpose }) => {
+    requireSession();
     if (typeof id !== "string" || !TRACK_ID.test(id)) fail("invalid_request");
     if (purpose !== "preview" && purpose !== "import") fail("unsupported_operation");
     const info = (await details([id])).get(id);
@@ -215,7 +232,7 @@ const methods = {
     if (granted < 0)
       return refusal(
         "no_play_rights",
-        "QQ Music gave no play URL for this track. It may need VIP or a signed-in account, or be unavailable in your region.",
+        "QQ Music gave no play URL for this track. It may need VIP, or be unavailable in your region.",
       );
     const sip = vkey.data.sip.map(secure).find((origin) => MEDIA_ORIGINS.has(originOf(origin)));
     if (!sip)

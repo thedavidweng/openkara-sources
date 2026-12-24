@@ -17,5 +17,13 @@ MIT licensed:
 The fixed upstream MIT license text is included in
 LICENSES/mygo-plugin-qqmusic-MIT.txt.
 
+The QRC lyrics decryption (`src/qrc.mjs`) follows Lorpaves/mygo-music-qqmusic
+(AGPL-3.0, see SOURCES.md). Its DES tables derive from the Go standard
+library, Copyright 2009 The Go Authors, BSD-3-Clause
+(LICENSES/go-BSD-3-Clause.txt).
+
+dist/entry.mjs includes fflate, Copyright (c) 2023 Arjun Barrett, MIT licensed
+(LICENSES/fflate-MIT.txt).
+
 Third-party build tooling (esbuild) is a development-only dependency and is
 not shipped in the source archive.

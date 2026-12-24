@@ -349,6 +349,49 @@
             "import",
             "lyrics"
           ]
+        },
+        {
+          "version": "2.2.3",
+          "protocol_majors": [
+            2
+          ],
+          "minimum_host_version": "0.19.0",
+          "size": 42524,
+          "integrity": "sha512-3Lim/iKhEsK6HJUsxuxuzldM5e6tAoNI8rgSoto3OhwpxlLeAYhJbKhpX6fSz+WoU+cExm3pXI/vtVlQkTKkLg==",
+          "urls": [
+            "https://github.com/thedavidweng/openkara-sources/releases/download/netease-quickjs-v2.2.3/openkara-source-netease-2.2.3.tar.gz"
+          ],
+          "resource_origins": [
+            "https://p1.music.126.net",
+            "https://p2.music.126.net",
+            "https://p3.music.126.net",
+            "https://p4.music.126.net",
+            "https://music.163.com",
+            "https://interfacepc.music.163.com"
+          ],
+          "media_origins": [
+            "https://m7.music.126.net",
+            "https://m701.music.126.net",
+            "https://m702.music.126.net",
+            "https://m703.music.126.net",
+            "https://m704.music.126.net",
+            "https://m8.music.126.net",
+            "https://m801.music.126.net",
+            "https://m802.music.126.net",
+            "https://m803.music.126.net",
+            "https://m804.music.126.net",
+            "https://m10.music.126.net"
+          ],
+          "capabilities": [
+            "search",
+            "liked_tracks",
+            "playlists",
+            "playlist_tracks",
+            "track_details",
+            "preview",
+            "import",
+            "lyrics"
+          ]
         }
       ]
     },
@@ -469,6 +512,44 @@
             "preview",
             "import"
           ]
+        },
+        {
+          "version": "1.1.0",
+          "protocol_majors": [
+            2
+          ],
+          "minimum_host_version": "0.21.0",
+          "size": 39738,
+          "integrity": "sha512-pQ0Krz2Mu8iZY6QJC1MqLilkWvQIeEnEfHYy1UtWeTgHkwUAV0TDmpJXjRixYr8Xi0PceurpsDJb3X+AwXISJA==",
+          "urls": [
+            "https://github.com/thedavidweng/openkara-sources/releases/download/qqmusic-quickjs-v1.1.0/openkara-source-qqmusic-1.1.0.tar.gz"
+          ],
+          "resource_origins": [
+            "https://c.y.qq.com",
+            "https://c6.y.qq.com",
+            "https://u.y.qq.com",
+            "https://y.gtimg.cn",
+            "https://qpic.y.qq.com"
+          ],
+          "media_origins": [
+            "https://ws.stream.qqmusic.qq.com",
+            "https://ws6.stream.qqmusic.qq.com",
+            "https://dl.stream.qqmusic.qq.com",
+            "https://isure.stream.qqmusic.qq.com",
+            "https://isure6.stream.qqmusic.qq.com",
+            "https://sjy.stream.qqmusic.qq.com",
+            "https://sjy6.stream.qqmusic.qq.com",
+            "https://aqqmusic.tc.qq.com"
+          ],
+          "capabilities": [
+            "search",
+            "playlists",
+            "playlist_tracks",
+            "track_details",
+            "preview",
+            "import",
+            "lyrics"
+          ]
         }
       ]
     },
@@ -535,6 +616,59 @@
           "media_origins": [
             "https://upos-sz-mirrorcosov.bilivideo.com",
             "https://upos-hz-mirrorakam.akamaized.net"
+          ],
+          "capabilities": [
+            "search",
+            "playlists",
+            "playlist_tracks",
+            "track_details",
+            "preview",
+            "import"
+          ]
+        },
+        {
+          "version": "1.0.2",
+          "protocol_majors": [
+            2
+          ],
+          "minimum_host_version": "0.19.0",
+          "size": 31669,
+          "integrity": "sha512-FfSIsu+Ai6DhHgIortZKTfJPozCMJSJJL5w0XPFIiYg2fsEyyHQ5LaMYhRA5y3N5xZisoEhKomvaU21TeNi7Vg==",
+          "urls": [
+            "https://github.com/thedavidweng/openkara-sources/releases/download/bilibili-quickjs-v1.0.2/openkara-source-bilibili-1.0.2.tar.gz"
+          ],
+          "resource_origins": [
+            "https://www.bilibili.com",
+            "https://api.bilibili.com",
+            "https://passport.bilibili.com",
+            "https://b23.tv",
+            "https://i0.hdslb.com",
+            "https://i1.hdslb.com",
+            "https://i2.hdslb.com"
+          ],
+          "media_origins": [
+            "https://upos-sz-mirrorcosov.bilivideo.com",
+            "https://upos-hz-mirrorakam.akamaized.net",
+            "https://upos-sz-mirrorcos.bilivideo.com",
+            "https://upos-sz-mirrorcosb.bilivideo.com",
+            "https://upos-sz-mirrorcoso1.bilivideo.com",
+            "https://upos-sz-mirrorali.bilivideo.com",
+            "https://upos-sz-mirroralib.bilivideo.com",
+            "https://upos-sz-mirroralio1.bilivideo.com",
+            "https://upos-sz-mirroraliov.bilivideo.com",
+            "https://upos-sz-mirrorhw.bilivideo.com",
+            "https://upos-sz-mirrorhwb.bilivideo.com",
+            "https://upos-sz-mirrorhwo1.bilivideo.com",
+            "https://upos-sz-mirrorbd.bilivideo.com",
+            "https://upos-sz-mirrorbdb.bilivideo.com",
+            "https://upos-sz-mirror08c.bilivideo.com",
+            "https://upos-sz-mirror08ct.bilivideo.com",
+            "https://upos-sz-mirror08h.bilivideo.com",
+            "https://upos-sz-mirror14b.bilivideo.com",
+            "https://upos-sz-mirrorctos.bilivideo.com",
+            "https://upos-sz-estgcos.bilivideo.com",
+            "https://upos-sz-estgoss.bilivideo.com",
+            "https://upos-sz-estghw.bilivideo.com"
           ],
           "capabilities": [
             "search",

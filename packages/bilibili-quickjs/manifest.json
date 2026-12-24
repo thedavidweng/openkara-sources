@@ -3,7 +3,7 @@
   "package_id": "org.openkara.bilibili-quickjs",
   "publisher": "org.openkara",
   "source_id": "bilibili",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "minimum_host_version": "0.19.0",
   "protocol": {
     "majors": [
@@ -48,6 +48,26 @@
   ],
   "media_origins": [
     "https://upos-sz-mirrorcosov.bilivideo.com",
-    "https://upos-hz-mirrorakam.akamaized.net"
+    "https://upos-hz-mirrorakam.akamaized.net",
+    "https://upos-sz-mirrorcos.bilivideo.com",
+    "https://upos-sz-mirrorcosb.bilivideo.com",
+    "https://upos-sz-mirrorcoso1.bilivideo.com",
+    "https://upos-sz-mirrorali.bilivideo.com",
+    "https://upos-sz-mirroralib.bilivideo.com",
+    "https://upos-sz-mirroralio1.bilivideo.com",
+    "https://upos-sz-mirroraliov.bilivideo.com",
+    "https://upos-sz-mirrorhw.bilivideo.com",
+    "https://upos-sz-mirrorhwb.bilivideo.com",
+    "https://upos-sz-mirrorhwo1.bilivideo.com",
+    "https://upos-sz-mirrorbd.bilivideo.com",
+    "https://upos-sz-mirrorbdb.bilivideo.com",
+    "https://upos-sz-mirror08c.bilivideo.com",
+    "https://upos-sz-mirror08ct.bilivideo.com",
+    "https://upos-sz-mirror08h.bilivideo.com",
+    "https://upos-sz-mirror14b.bilivideo.com",
+    "https://upos-sz-mirrorctos.bilivideo.com",
+    "https://upos-sz-estgcos.bilivideo.com",
+    "https://upos-sz-estgoss.bilivideo.com",
+    "https://upos-sz-estghw.bilivideo.com"
   ]
 }
