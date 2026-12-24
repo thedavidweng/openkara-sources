@@ -7,8 +7,9 @@ import { decodeQrc } from "./qrc.mjs";
 const QRC_LINE = /^\[(\d+),(\d+)\](.*)$/;
 const QRC_WORD = /(.*?)\((\d+),(\d+)\)/g;
 const LRC_LINE = /^\[\d+:\d+(?:[.:]\d+)?\](.*)$/;
-// "词：…" and the like. A singer's name before a colon belongs to the song.
-const CREDIT = /^(?!\s*[(（]?(?:男|女|合)\s*[)）]?\s*[：:])[^：:]{1,40}[：:]/;
+// "词：…", "制作人 Produced by：…" and the like. A singer's name before a colon belongs to the song.
+const CREDIT =
+  /^(?=[^：:]{1,60}[：:])[^：:]*(?:词|曲|编|制作|监制|录音|录制|混音|母带|和声|和音|合声|伴唱|演唱|原唱|翻唱|歌手|吉他|贝斯|鼓|琴|键盘|弦|笛|箫|琵琶|二胡|萨克斯|乐|出品|发行|企划|策划|统筹|推广|设计|总监|工程|版权|\b(?:OP|SP|PGM)\b|by\b|lyric|compos|arrang|produc|mix|master|vocal|guitar|bass|drum|keyboard|piano|string|record|engineer|studio|publish|music)/i;
 // What QQ Music sends in place of the lyrics of an instrumental.
 const INSTRUMENTAL = /没有填词的纯音乐/;
 const ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
@@ -18,8 +19,9 @@ const seconds = (ms) => `${(ms / 1000).toFixed(3)}s`;
 
 // The first lines name the song and its makers; QQ Music times them like lyrics.
 function withoutCredits(lines) {
-  let first = lines[0]?.text.includes(" - ") ? 1 : 0;
-  while (first < lines.length && CREDIT.test(lines[first].text)) first++;
+  const credit = (n) => n < lines.length && CREDIT.test(lines[n].text);
+  let first = lines[0]?.text.includes(" - ") && credit(1) ? 1 : 0;
+  while (credit(first)) first++;
   return lines.slice(first);
 }
 

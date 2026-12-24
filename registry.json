@@ -519,8 +519,8 @@
             2
           ],
           "minimum_host_version": "0.21.0",
-          "size": 39738,
-          "integrity": "sha512-pQ0Krz2Mu8iZY6QJC1MqLilkWvQIeEnEfHYy1UtWeTgHkwUAV0TDmpJXjRixYr8Xi0PceurpsDJb3X+AwXISJA==",
+          "size": 40690,
+          "integrity": "sha512-Rft0fX4kUW1QF+O+HaCHoq0XGuujytzsbNrbmj8PYpuYyNLIXu5Kr8LxIITREKnRpJl3wuiDAPd3ZkGQ2qsShw==",
           "urls": [
             "https://github.com/thedavidweng/openkara-sources/releases/download/qqmusic-quickjs-v1.1.0/openkara-source-qqmusic-1.1.0.tar.gz"
           ],

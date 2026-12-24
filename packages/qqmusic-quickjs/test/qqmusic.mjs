@@ -89,6 +89,9 @@ assert.deepEqual(await lyricsOf({ qrc: 0, lyric: base64("[ti:晴天]\n[00:00.00]
   format: "lrc",
   text: "[00:29.26]故事的小黄花\n",
 });
+// A singer's name and a first line with a dash are sung; only credits are not.
+assert.equal((await lyricsOf({ qrc: 0, lyric: base64("[00:01.00]制作人 Produced by：甲\n[00:02.00]周杰伦：故事的小黄花\n") })).text, "[00:02.00]周杰伦：故事的小黄花\n");
+assert.equal((await lyricsOf({ qrc: 0, lyric: base64("[00:10.00]Hello - goodbye\n[00:12.00]Stay\n") })).text, "[00:10.00]Hello - goodbye\n[00:12.00]Stay\n");
 assert.equal(await lyricsOf({ qrc: 0, lyric: base64("[00:00:00]此歌曲为没有填词的纯音乐，请您欣赏") }), null);
 assert.equal(await lyricsOf({ qrc: 0, lyric: "" }), null);
 await denied("lyrics.get", { track_id: "../x" }, "invalid_request");
