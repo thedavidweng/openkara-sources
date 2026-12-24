@@ -1,0 +1,62 @@
+{
+  "package_id": "org.openkara.qqmusic-quickjs",
+  "source_id": "qqmusic",
+  "version": "1.1.1",
+  "minimum_host_version": "0.21.0",
+  "protocol": {
+    "majors": [
+      2
+    ],
+    "minor": 2
+  },
+  "name": "QQ Music",
+  "description": "Search QQ Music and your playlists, and preview or import full-length tracks you are permitted to play.",
+  "license": "AGPL-3.0-only",
+  "capabilities": [
+    "search",
+    "playlists",
+    "playlist_tracks",
+    "track_details",
+    "preview",
+    "import",
+    "lyrics"
+  ],
+  "authentication": {
+    "flow": "web",
+    "sign_in_url": "https://y.qq.com/",
+    "navigation_origins": [
+      "https://y.qq.com",
+      "https://xui.ptlogin2.qq.com",
+      "https://graph.qq.com",
+      "https://open.weixin.qq.com"
+    ],
+    "cookie_names": [
+      [
+        "uin",
+        "wxuin"
+      ],
+      "qm_keyst"
+    ]
+  },
+  "requires_authentication": [
+    "playlists",
+    "media.resolve"
+  ],
+  "resource_origins": [
+    "https://c.y.qq.com",
+    "https://c6.y.qq.com",
+    "https://u.y.qq.com",
+    "https://y.gtimg.cn",
+    "https://qpic.y.qq.com"
+  ],
+  "media_origins": [
+    "https://ws.stream.qqmusic.qq.com",
+    "https://ws6.stream.qqmusic.qq.com",
+    "https://dl.stream.qqmusic.qq.com",
+    "https://isure.stream.qqmusic.qq.com",
+    "https://isure6.stream.qqmusic.qq.com",
+    "https://sjy.stream.qqmusic.qq.com",
+    "https://sjy6.stream.qqmusic.qq.com",
+    "https://aqqmusic.tc.qq.com"
+  ]
+}

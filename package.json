@@ -3,10 +3,18 @@
   "private": true,
   "license": "AGPL-3.0-only",
   "type": "module",
+  "workspaces": [
+    "kit"
+  ],
   "scripts": {
-    "test": "node --test \"test/*.test.mjs\"",
-    "build": "node scripts/build-package.mjs",
-    "index": "node scripts/build-index.mjs"
+    "test": "node --test \"kit/test/*.test.mjs\" \"packages/*/test/*.test.mjs\"",
+    "registry": "node scripts/registry.mjs"
   },
-  "engines": { "node": ">=24 <25" }
+  "devDependencies": {
+    "fflate": "0.8.4",
+    "openkara-source-kit": "1.0.0"
+  },
+  "engines": {
+    "node": ">=24"
+  }
 }

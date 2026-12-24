@@ -1,7 +1,7 @@
 name: Registry Downloads
 
-# OpenKara installs from the URLs in registry.json. An entry whose release was
-# never tagged fails here.
+# OpenKara installs from the URLs in registry.json. An entry without its
+# release fails here.
 on:
   schedule:
     - cron: "17 6 * * *"

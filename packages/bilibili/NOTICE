@@ -1,0 +1,16 @@
+OpenKara Bilibili source (org.openkara.bilibili-quickjs)
+Copyright David Weng and contributors.
+
+This package is distributed under AGPL-3.0-only (see LICENSE). `dist/entry.mjs`
+is built from `src/` and openkara-source-kit (AGPL-3.0-only), whose source is in
+`kit/` of https://github.com/thedavidweng/openkara-sources.
+
+The Bilibili wire (video detail, playurl, favorites and QR sign-in endpoints
+and the request shapes) is ported from GentleM4dman/mygo-music-bilibili,
+commit 3b0aa100d425b59504570ca84bdace80877ac26d (see SOURCES.md). That
+project is MIT licensed:
+
+  Copyright (c) 2026 GentleM4dman
+
+The fixed upstream MIT license text is included in
+LICENSES/mygo-music-bilibili-MIT.txt.

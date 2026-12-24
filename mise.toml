@@ -8,10 +8,7 @@ zizmor = "1.31.1"
 postinstall = "hk install --mise"
 
 [tasks.test]
-run = "OPENKARA_SKIP_NETWORK_TESTS=1 npm test"
-
-[tasks.verify-registry]
-run = "node scripts/verify-registry.mjs"
+run = "npm ci && npm test && npm run registry -- --check"
 
 [tasks.lint-workflows]
 run = """
@@ -32,4 +29,4 @@ fi
 '''
 
 [tasks.gate]
-run = ["mise run test ::: verify-registry ::: lint-workflows ::: conventions"]
+run = ["mise run test ::: lint-workflows ::: conventions"]

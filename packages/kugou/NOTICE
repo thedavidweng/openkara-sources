@@ -1,0 +1,13 @@
+OpenKara KuGou Music source (org.openkara.kugou-quickjs)
+Copyright David Weng and contributors.
+
+This package is distributed under AGPL-3.0-only (see LICENSE). `dist/entry.mjs`
+is built from `src/` and openkara-source-kit (AGPL-3.0-only), whose source is in
+`kit/` of https://github.com/thedavidweng/openkara-sources.
+
+The KRC lyrics decoding follows bitbyte404/mygo-music-kugou-lite (see
+SOURCES.md), MIT licensed. Its license text, which names its copyright
+holders, is included in LICENSES/mygo-music-kugou-lite-MIT.txt.
+
+dist/entry.mjs includes fflate, Copyright (c) 2023 Arjun Barrett, MIT licensed
+(LICENSES/fflate-MIT.txt).
