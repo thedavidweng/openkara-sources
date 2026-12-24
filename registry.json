@@ -12,6 +12,49 @@
       "license": "AGPL-3.0-only",
       "versions": [
         {
+          "version": "2.2.4",
+          "protocol_majors": [
+            2
+          ],
+          "minimum_host_version": "0.19.0",
+          "size": 25109,
+          "integrity": "sha512-62hR+nExJ6qxbLOIvXvtCZqceNclt3PPGwIpg/scIYNT+DkPPU+AlZ2FqO0kWkFiCK0+YDxXe/7hrBZ0uae7uw==",
+          "urls": [
+            "https://github.com/thedavidweng/openkara-sources/releases/download/netease-v2.2.4/openkara-source-netease-2.2.4.tar.gz"
+          ],
+          "resource_origins": [
+            "https://p1.music.126.net",
+            "https://p2.music.126.net",
+            "https://p3.music.126.net",
+            "https://p4.music.126.net",
+            "https://music.163.com",
+            "https://interfacepc.music.163.com"
+          ],
+          "media_origins": [
+            "https://m7.music.126.net",
+            "https://m701.music.126.net",
+            "https://m702.music.126.net",
+            "https://m703.music.126.net",
+            "https://m704.music.126.net",
+            "https://m8.music.126.net",
+            "https://m801.music.126.net",
+            "https://m802.music.126.net",
+            "https://m803.music.126.net",
+            "https://m804.music.126.net",
+            "https://m10.music.126.net"
+          ],
+          "capabilities": [
+            "search",
+            "liked_tracks",
+            "playlists",
+            "playlist_tracks",
+            "track_details",
+            "preview",
+            "import",
+            "lyrics"
+          ]
+        },
+        {
           "version": "2.0.0",
           "protocol_majors": [
             2
@@ -403,6 +446,44 @@
       "license": "AGPL-3.0-only",
       "versions": [
         {
+          "version": "1.1.1",
+          "protocol_majors": [
+            2
+          ],
+          "minimum_host_version": "0.21.0",
+          "size": 28814,
+          "integrity": "sha512-X5+q1xkSqhv13dJTHZZERT1wX/0Da8i45haXb4UQIl3ISYW7ynQCp35nciU8OIyz0zAAwDUjNpBm8sPdki4ZnA==",
+          "urls": [
+            "https://github.com/thedavidweng/openkara-sources/releases/download/qqmusic-v1.1.1/openkara-source-qqmusic-1.1.1.tar.gz"
+          ],
+          "resource_origins": [
+            "https://c.y.qq.com",
+            "https://c6.y.qq.com",
+            "https://u.y.qq.com",
+            "https://y.gtimg.cn",
+            "https://qpic.y.qq.com"
+          ],
+          "media_origins": [
+            "https://ws.stream.qqmusic.qq.com",
+            "https://ws6.stream.qqmusic.qq.com",
+            "https://dl.stream.qqmusic.qq.com",
+            "https://isure.stream.qqmusic.qq.com",
+            "https://isure6.stream.qqmusic.qq.com",
+            "https://sjy.stream.qqmusic.qq.com",
+            "https://sjy6.stream.qqmusic.qq.com",
+            "https://aqqmusic.tc.qq.com"
+          ],
+          "capabilities": [
+            "search",
+            "playlists",
+            "playlist_tracks",
+            "track_details",
+            "preview",
+            "import",
+            "lyrics"
+          ]
+        },
+        {
           "version": "1.0.0",
           "protocol_majors": [
             2
@@ -561,6 +642,59 @@
       "license": "AGPL-3.0-only",
       "versions": [
         {
+          "version": "1.0.3",
+          "protocol_majors": [
+            2
+          ],
+          "minimum_host_version": "0.19.0",
+          "size": 21319,
+          "integrity": "sha512-Wti6NF+D9XpAB0BNgBOMr143WDbhJFFct5l7hlI/V/t7qvahhcouXIlir+yamDEK+JwAKSgLm0xEgT72pZZyUw==",
+          "urls": [
+            "https://github.com/thedavidweng/openkara-sources/releases/download/bilibili-v1.0.3/openkara-source-bilibili-1.0.3.tar.gz"
+          ],
+          "resource_origins": [
+            "https://www.bilibili.com",
+            "https://api.bilibili.com",
+            "https://passport.bilibili.com",
+            "https://b23.tv",
+            "https://i0.hdslb.com",
+            "https://i1.hdslb.com",
+            "https://i2.hdslb.com"
+          ],
+          "media_origins": [
+            "https://upos-sz-mirrorcosov.bilivideo.com",
+            "https://upos-hz-mirrorakam.akamaized.net",
+            "https://upos-sz-mirrorcos.bilivideo.com",
+            "https://upos-sz-mirrorcosb.bilivideo.com",
+            "https://upos-sz-mirrorcoso1.bilivideo.com",
+            "https://upos-sz-mirrorali.bilivideo.com",
+            "https://upos-sz-mirroralib.bilivideo.com",
+            "https://upos-sz-mirroralio1.bilivideo.com",
+            "https://upos-sz-mirroraliov.bilivideo.com",
+            "https://upos-sz-mirrorhw.bilivideo.com",
+            "https://upos-sz-mirrorhwb.bilivideo.com",
+            "https://upos-sz-mirrorhwo1.bilivideo.com",
+            "https://upos-sz-mirrorbd.bilivideo.com",
+            "https://upos-sz-mirrorbdb.bilivideo.com",
+            "https://upos-sz-mirror08c.bilivideo.com",
+            "https://upos-sz-mirror08ct.bilivideo.com",
+            "https://upos-sz-mirror08h.bilivideo.com",
+            "https://upos-sz-mirror14b.bilivideo.com",
+            "https://upos-sz-mirrorctos.bilivideo.com",
+            "https://upos-sz-estgcos.bilivideo.com",
+            "https://upos-sz-estgoss.bilivideo.com",
+            "https://upos-sz-estghw.bilivideo.com"
+          ],
+          "capabilities": [
+            "search",
+            "playlists",
+            "playlist_tracks",
+            "track_details",
+            "preview",
+            "import"
+          ]
+        },
+        {
           "version": "1.0.0",
           "protocol_majors": [
             2
@@ -688,6 +822,39 @@
       "description": "Sing full-length KaraFun songs with an active subscription, synchronized lyrics and separate vocal controls.",
       "license": "AGPL-3.0-only",
       "versions": [
+        {
+          "version": "1.2.2",
+          "protocol_majors": [
+            2
+          ],
+          "minimum_host_version": "0.29.0",
+          "size": 42469,
+          "integrity": "sha512-LgEcgUrJXBmWdvyqHiwSwjNNa52Eb+jt0BbbE8ME3gJw/gKHDbd+42Ak8plMOPB5YaiUm9VsWLGPp2ytyfcTFg==",
+          "urls": [
+            "https://github.com/thedavidweng/openkara-sources/releases/download/karafun-v1.2.2/openkara-source-karafun-1.2.2.tar.gz"
+          ],
+          "resource_origins": [
+            "https://api.karafun.com",
+            "https://www.karafun.com",
+            "https://cdnaws.recis.io",
+            "https://kf.assets.recis.io"
+          ],
+          "media_origins": [
+            "https://kf.assets.recis.io"
+          ],
+          "capabilities": [
+            "search",
+            "liked_tracks",
+            "playlists",
+            "playlist_tracks",
+            "track_details",
+            "preview",
+            "lyrics",
+            "similar_tracks",
+            "like_tracks",
+            "offline"
+          ]
+        },
         {
           "version": "1.2.1",
           "protocol_majors": [
@@ -825,6 +992,39 @@
       "description": "Search KuGou Music with word-timed lyrics, and preview or import full-length tracks you are permitted to play.",
       "license": "AGPL-3.0-only",
       "versions": [
+        {
+          "version": "1.0.1",
+          "protocol_majors": [
+            2
+          ],
+          "minimum_host_version": "0.21.0",
+          "size": 24102,
+          "integrity": "sha512-uEd4pejMp17jzo/xNX32SFmi7QzZsP4eRMS8ALVAZtnXt6SLpzNIepKSbhFCWXzQ31U9MIhbK0SvnLAMQSqahw==",
+          "urls": [
+            "https://github.com/thedavidweng/openkara-sources/releases/download/kugou-v1.0.1/openkara-source-kugou-1.0.1.tar.gz"
+          ],
+          "resource_origins": [
+            "https://complexsearch.kugou.com",
+            "https://gateway.kugou.com",
+            "https://wwwapi.kugou.com",
+            "https://lyrics.kugou.com",
+            "https://imge.kugou.com",
+            "https://singerimg.kugou.com"
+          ],
+          "media_origins": [
+            "https://webfs.kugou.com",
+            "https://webfs.tx.kugou.com",
+            "https://sharefs.kugou.com",
+            "https://sharefs.tx.kugou.com"
+          ],
+          "capabilities": [
+            "search",
+            "track_details",
+            "preview",
+            "import",
+            "lyrics"
+          ]
+        },
         {
           "version": "1.0.0",
           "protocol_majors": [

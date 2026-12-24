@@ -1,0 +1,14 @@
+{
+  "package_id": "org.example.fixture",
+  "source_id": "fixture",
+  "version": "1.2.0",
+  "minimum_host_version": "0.29.0",
+  "name": "Fixture",
+  "description": "For the tests of the kit.",
+  "license": "AGPL-3.0-only",
+  "capabilities": ["search", "playlists", "track_details", "preview", "lyrics"],
+  "authentication": { "flow": "plugin", "presentations": ["qr"] },
+  "requires_authentication": ["playlists"],
+  "resource_origins": ["https://api.example.org", "https://img.example.org"],
+  "media_origins": ["https://media.example.org"]
+}

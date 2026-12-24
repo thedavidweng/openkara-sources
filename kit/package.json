@@ -1,0 +1,37 @@
+{
+  "name": "openkara-source-kit",
+  "version": "1.0.0",
+  "description": "Write, run, test and release Streaming Sources for OpenKara.",
+  "license": "AGPL-3.0-only",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/thedavidweng/openkara-sources.git",
+    "directory": "kit"
+  },
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.mjs"
+    },
+    "./testing": {
+      "types": "./testing.d.ts",
+      "default": "./testing.mjs"
+    },
+    "./build": "./build.mjs"
+  },
+  "bin": {
+    "openkara-source": "cli.mjs"
+  },
+  "files": [
+    "*.mjs",
+    "*.d.ts"
+  ],
+  "dependencies": {
+    "esbuild": "0.28.2",
+    "fflate": "0.8.4"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}
