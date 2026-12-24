@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 
 /** A page of results. `next_cursor` is whatever finds the next page, or null at the end. */
 export interface Page<T> {

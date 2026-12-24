@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 // Writes a ustar archive with nothing in it that depends on the machine.
 const BLOCK = 512;
 const octal = (value, width) => `${value.toString(8).padStart(width - 1, "0")}\0`;

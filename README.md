@@ -46,4 +46,4 @@ OpenKara 0.17 and 0.18 used signed Node packages. Their last release, `netease-v
 
 ## License
 
-AGPL-3.0-only. Each package names the projects it builds on in its `NOTICE`.
+AGPL-3.0-only, except the kit, which is MIT. Each package names the projects it builds on in its `NOTICE`.

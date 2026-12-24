@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 // From a source folder to what OpenKara installs: the complete manifest, the
 // bundled entry module, the archive and the registry entry.
 import { createHash } from "node:crypto";

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 // Runs a source the way OpenKara does: bundled, in a context of its own that
 // has nothing but the language and `openkara`, and with every request checked
 // against the origins in the manifest.

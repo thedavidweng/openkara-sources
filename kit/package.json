@@ -1,8 +1,8 @@
 {
   "name": "openkara-source-kit",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Write, run, test and release Streaming Sources for OpenKara.",
-  "license": "AGPL-3.0-only",
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/thedavidweng/openkara-sources.git",
