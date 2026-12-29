@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Connect Apple Music to OpenKara</title>
+<style>
+  :root { color-scheme: light dark; font: 17px/1.5 system-ui, sans-serif }
+  body { min-height: 100svh; margin: 0; display: grid; place-items: center }
+  main { max-width: 26rem; padding: 2rem; text-align: center }
+  h1 { font-size: 1.8rem; letter-spacing: -.04em; margin: 0 }
+  p { margin: .8rem 0 1.6rem }
+  button { font: inherit; font-weight: 600; padding: .7rem 1.4rem; border: 0; border-radius: .75rem; background: #c51f44; color: white; cursor: pointer }
+  button:disabled { opacity: .6; cursor: wait }
+  button:focus-visible { outline: 3px solid Highlight; outline-offset: 4px }
+  #status:empty { display: none }
+</style>
+<main>
+  <h1>Connect Apple Music</h1>
+  <p>Allow OpenKara to read your library and recommendations and update your favorites.</p>
+  <button disabled>Sign in with Apple Music</button>
+  <p id="status" role="status">Loading MusicKit…</p>
+</main>
+<script>
+  const button = document.querySelector("button");
+  const message = document.querySelector("#status");
+  function unavailable() {
+    message.textContent = "MusicKit could not start. Reload this page to try again.";
+  }
+  document.addEventListener("musickitloaded", async () => {
+    try {
+      const response = await fetch("/developer-token", { credentials: "omit" });
+      if (!response.ok) throw new Error();
+      const developerToken = (await response.text()).trim();
+      await MusicKit.configure({ developerToken, app: { name: "OpenKara", build: "1" } });
+      button.disabled = false;
+      message.textContent = "";
+    } catch {
+      unavailable();
+    }
+  }, { once: true });
+  button.onclick = async () => {
+    button.disabled = true;
+    try {
+      const token = await MusicKit.getInstance().authorize();
+      if (!token || /[;\s]/.test(token)) throw new Error();
+      document.cookie = "music-user-token=" + token + "; Secure; SameSite=Strict; Path=/; Max-Age=60";
+      message.textContent = "Finishing sign-in in OpenKara…";
+    } catch {
+      message.textContent = "Sign-in did not finish. Try again.";
+      button.disabled = false;
+    }
+  };
+</script>
+<script async src="https://js-cdn.music.apple.com/musickit/v3/musickit.js" onerror="unavailable()"></script>
+</html>
