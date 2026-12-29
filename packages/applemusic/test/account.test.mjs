@@ -31,7 +31,7 @@ function respond({ url, headers, method }) {
       return timing === "word" ? data({ attributes: { ttml: word } }) : { status: 404 };
     }
     assert.equal(pathname, "/v1/catalog/jp/songs/42/lyrics");
-    return timing === "line" ? data({ attributes: { ttml: line } }) : data();
+    return timing === "line" ? data({ attributes: { ttml: "<tt/>", ttmlLocalizations: line } }) : data();
   }
   assert.equal(headers["music-user-token"], "fixture");
   if (status) return { status };
@@ -81,7 +81,8 @@ try {
   assert.deepEqual(await tracks("library-playlists:p.1"), ["jp-i.abc"]);
   assert.deepEqual(await tracks("albums:10"), ["jp-42"]);
   await assert.rejects(tracks("albums:.."), { code: "invalid_request" });
-  const details = await call("tracks.get", { track_ids: ["jp-42", "jp-i.abc", "jp-99"] });
+  const details = await call("tracks.get", { track_ids: ["jp-42", "us-i.abc", "jp-99"] });
+  assert.deepEqual(details.items.map(s => s.id), ["jp-42", "us-i.abc"]);
   assert.deepEqual(details.missing_ids, ["jp-99"]);
   assert.equal((await call("liked_tracks")).items[0].liked, true);
   for (const liked of [true, false]) await call("tracks.like", { track_id: "jp-42", liked });

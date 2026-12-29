@@ -89,12 +89,14 @@ async function details({ track_ids: ids }) {
   for (const id of ids) {
     const [country, value] = key(id);
     const path = value.startsWith("i.") ? "me/library/songs" : "catalog/" + country + "/songs";
-    if (!groups.has(path)) groups.set(path, []);
-    groups.get(path).push(value);
+    const group = country + "/" + path;
+    if (!groups.has(group)) groups.set(group, []);
+    groups.get(group).push(value);
   }
   const found = new Map();
-  for (const [path, values] of groups) {
-    const country = path.startsWith("me/") ? region() : path.split("/")[1];
+  for (const [group, values] of groups) {
+    const country = group.slice(0, 2);
+    const path = group.slice(3);
     for (let i = 0; i < values.length; i += 25) {
       const page = await api(path, { ids: values.slice(i, i + 25).join(",") });
       for (const s of page.data) {
@@ -188,9 +190,10 @@ export default defineSource(manifest, {
     for (const kind of ["syllable-lyrics", "lyrics"]) {
       const page = await api("catalog/" + country + "/songs/" + id + "/" + kind, { extend: "ttmlLocalizations" }, { lyrics: true });
       const a = page.data[0]?.attributes;
-      const text = a?.ttml || a?.ttmlLocalizations;
-      if (typeof text === "string" && /<tt[\s>]/.test(text) && /<p\s[^>]*\bbegin=/.test(text)) {
-        return { lyrics: { format: "ttml", text } };
+      for (const text of [a?.ttml, a?.ttmlLocalizations]) {
+        if (typeof text === "string" && /<tt[\s>]/.test(text) && /<p\s[^>]*\bbegin=/.test(text)) {
+          return { lyrics: { format: "ttml", text } };
+        }
       }
     }
     return { lyrics: null };
