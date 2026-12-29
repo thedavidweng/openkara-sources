@@ -1,6 +1,14 @@
-# Apple Music Catalog
+# Apple Music
 
-Search by title or artist in the US catalog, or paste a music.apple.com song or album link to use its storefront. Search displays up to 200 results in pages of 25. The public iTunes Search API provides metadata and short clips. OpenKara requires full audio, so this source offers no streaming, audio import or online lyrics.
+Search the public Apple Music catalog by title or artist, or paste a music.apple.com song, album, playlist or artist link to use its storefront. Without a sign-in, OpenKara can browse global and genre song charts and album charts.
+
+Sign in on Apple's own music.apple.com page to use the account storefront, Library Songs, personal playlists, favorites, recommendations, similar-track radio and word- or line-timed TTML lyrics. The source reuses the public developer token already published by Apple's web player; no Apple Developer account, MusicKit key or self-hosted token service is needed. OpenKara captures only the `media-user-token` cookie and stores it in its keychain. These web-player endpoints are undocumented, intended for Apple's own player, and can change or enforce Apple's terms without notice.
+
+## Audio
+
+The source asks Apple's WebPlayback endpoint for full account audio. Library uploads that Apple returns as one unencrypted file can be previewed and imported. Apple serves those files from numbered blobstore hosts and edge variants; the manifest declares the hosts Apple currently exposes because OpenKara media origins are exact. Apple Music subscription catalog streams are encrypted HLS (Widevine CTR or FairPlay CBCS). OpenKara's source protocol currently carries only a direct media file or a multitrack container, with no DRM license or HLS decoding channel, so those subscriber streams are refused rather than saved as unusable encrypted bytes. Enabling them requires host/protocol support for decryption or a licensed playback path, not merely another source-side API call.
+
+The public catalog previews exposed by Apple are short clips. OpenKara treats trial clips as refusals for preview and import, so the source does not pass them off as full audio.
 
 ## Import local files from Music on macOS
 
