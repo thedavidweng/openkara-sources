@@ -12,7 +12,15 @@ export interface Resource {
   expires_at: string | null;
 }
 
-export type RefusalReason = "no_play_rights" | "trial_clip" | "no_media" | "unavailable";
+export type RefusalReason =
+  | "no_play_rights"
+  | "trial_clip"
+  | "no_media"
+  | "unavailable"
+  | "sign_in_required"
+  | "unsupported_codec"
+  | "region_unavailable"
+  | "entitlement_unavailable";
 
 export interface Refusal {
   reason: RefusalReason;
@@ -20,8 +28,16 @@ export interface Refusal {
   message: string;
 }
 
+export interface TrackIdentity {
+  kind: "catalog" | "library" | "upload" | "purchase" | "isrc" | (string & {});
+  value: string;
+  storefront?: string;
+  account_id?: string;
+}
+
 export interface Track {
   id: string;
+  account_id?: string;
   title: string;
   artists: string[];
   album: string | null;
@@ -30,6 +46,9 @@ export interface Track {
   /** Set when the service already says the track cannot be played. */
   refusal: Refusal | null;
   isrc?: string | null;
+  identities?: TrackIdentity[];
+  /** Reverse-DNS namespaced opaque metadata (<= 16 KiB, no credentials or signed URLs). */
+  extensions?: Record<string, unknown>;
   key?: string;
   release_year?: number;
   singers?: number;
@@ -45,9 +64,13 @@ export interface Playlist {
   section?: "personal" | "charts" | "featured" | "genres";
 }
 
+export type MediaQuality = "efficient" | "high" | "lossless" | "hires";
+
 export interface Media {
-  /** The full audio. Its origin has to be in `media_origins`. */
+  /** The full audio. Its origin has to be in `media_origins`. Mutually exclusive with `backend`/`ref`. */
   url: string;
+  backend?: never;
+  ref?: never;
   /** Only `Referer`, `User-Agent` and `Cookie`. */
   headers: Record<string, string>;
   /** When the URL stops working. OpenKara asks again after that. */
@@ -60,6 +83,22 @@ export interface Media {
   bit_rate: number | null;
 }
 
+export interface NativeMedia {
+  /** Host-registered native media backend; manifest must declare `native_media:<backend>`. */
+  backend: string;
+  /** Opaque bounded reference (<= 4 KiB, no URLs or credentials). */
+  ref: string;
+  url?: never;
+  account_id?: string;
+  container?: string;
+  codec?: "aac" | "aac-lc" | "alac" | "mp3" | "flac" | "wav" | "vorbis" | "opus" | "aiff";
+  quality?: MediaQuality;
+  content_type?: string;
+  file_extension?: string;
+  duration_ms?: number | null;
+  size_bytes?: number | null;
+}
+
 export interface Multitrack {
   kind: "multitrack";
   container: Record<string, unknown>;
@@ -67,7 +106,33 @@ export interface Multitrack {
   report_after_ms?: number;
 }
 
-export type Resolution = { kind: "media"; media: Media } | { kind: "refusal"; refusal: Refusal } | Multitrack;
+export type Resolution =
+  | { kind: "media"; media: Media | NativeMedia }
+  | { kind: "refusal"; refusal: Refusal }
+  | Multitrack;
+
+export interface PlaybackEvent {
+  track_id: string;
+  account_id?: string;
+  event: "start" | "pause" | "resume" | "seek" | "end";
+  occurred_at: string;
+  start_position_ms?: number;
+  end_position_ms?: number;
+  duration_ms?: number;
+  end_reason?:
+    | "natural_end"
+    | "paused"
+    | "skipped_forward"
+    | "skipped_backward"
+    | "changed_item"
+    | "scrub_begin"
+    | "scrub_end"
+    | "exited"
+    | "other";
+  container?: { type: "album" | "playlist" | "artist" | "radio" | "none"; id?: string };
+  playback_mode?: { shuffle?: boolean; repeat?: "off" | "all" | "one"; autoplay?: boolean };
+  offline?: boolean;
+}
 
 export interface Lyrics {
   format: "ttml" | "lrc";
@@ -114,11 +179,12 @@ export interface Methods {
   playlists?(params: { cursor: string | null }): Promise<Page<Playlist>>;
   "playlist.tracks"?(params: { playlist_id: string; cursor: string | null }): Promise<Page<Track> & { playlist: Playlist }>;
   "tracks.get"?(params: { track_ids: string[] }): Promise<{ items: Track[]; missing_ids: string[] }>;
-  "media.resolve"?(params: { track_id: string; purpose: "preview" | "import" | "offline" }): Promise<Resolution>;
-  "lyrics.get"?(params: { track_id: string }): Promise<{ lyrics: Lyrics | null }>;
+  "media.resolve"?(params: { track_id: string; purpose: "preview" | "import" | "offline"; quality?: MediaQuality }): Promise<Resolution>;
+  "lyrics.get"?(params: { track_id: string; language?: string; script?: string }): Promise<{ lyrics: Lyrics | null }>;
   similar_tracks?(params: { track_id: string; cursor: string | null }): Promise<Page<Track>>;
   "tracks.like"?(params: { track_id: string; liked: boolean }): Promise<{ liked: boolean }>;
   "plays.report"?(params: { plays: { track_id: string; played_at: string }[] }): Promise<{}>;
+  "playback.events"?(params: { events: PlaybackEvent[] }): Promise<{}>;
 }
 
 export type ErrorCode =

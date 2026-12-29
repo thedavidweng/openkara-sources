@@ -25,7 +25,11 @@ export const CAPABILITIES = {
   lyrics: "lyrics.get",
   similar_tracks: "similar_tracks",
   like_tracks: "tracks.like",
+  playback_events: "playback.events",
 };
+
+const NATIVE_MEDIA_CAPABILITY = /^native_media:[a-z][a-z0-9_-]{0,31}$/;
+const validCapability = (capability) => Boolean(CAPABILITIES[capability] || NATIVE_MEDIA_CAPABILITY.test(capability));
 
 const SEMVER =
   /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-(0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(\.(0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*)?$/;
@@ -42,7 +46,12 @@ function manifestProblems(m) {
   for (const field of ["version", "minimum_host_version"]) expect(SEMVER.test(m[field]), `${field}: a version such as 1.0.0`);
   for (const field of ["name", "description", "license"]) expect(isText(m[field]), `${field}: missing`);
   expect(Array.isArray(m.capabilities) && m.capabilities.length > 0, "capabilities: name at least one");
-  for (const capability of m.capabilities ?? []) expect(CAPABILITIES[capability], `capabilities: there is no "${capability}"`);
+  for (const capability of m.capabilities ?? []) expect(validCapability(capability), `capabilities: there is no "${capability}"`);
+  if (m.optional_capabilities !== undefined) {
+    expect(Array.isArray(m.optional_capabilities), "optional_capabilities: must be a list");
+    for (const capability of m.optional_capabilities ?? []) expect(validCapability(capability), `optional_capabilities: there is no "${capability}"`);
+    expect(new Set(m.optional_capabilities).size === m.optional_capabilities?.length, "optional_capabilities: an entry is there twice");
+  }
   for (const field of ["resource_origins", "media_origins"]) {
     expect(Array.isArray(m[field]), `${field}: a list, empty if there are none`);
     for (const origin of m[field] ?? []) expect(isOrigin(origin), `${field}: "${origin}" is not an origin such as https://api.example.com`);
@@ -112,7 +121,7 @@ export async function bundle(dir, manifest, options) {
 export function checkMethods(manifest, source) {
   const has = (method) => typeof source[method] === "function";
   const problems = manifest.capabilities
-    .filter((capability) => !has(CAPABILITIES[capability]))
+    .filter((capability) => CAPABILITIES[capability] && !has(CAPABILITIES[capability]))
     .map((capability) => `capability "${capability}" needs the method "${CAPABILITIES[capability]}"`);
   for (const method of manifest.requires_authentication) if (!has(method)) problems.push(`requires_authentication: there is no method "${method}"`);
   const signIn = { none: [], web: ["session.restore", "auth.start", "auth.complete"], plugin: ["session.restore", "auth.start", "auth.poll"] };
@@ -155,6 +164,7 @@ export function addVersion(registry, manifest, archive, url) {
   const added = {
     version,
     protocol_majors: manifest.protocol.majors,
+    ...(manifest.protocol.minimum_minor ? { protocol_minimum_minor: manifest.protocol.minimum_minor } : {}),
     minimum_host_version: manifest.minimum_host_version,
     size: archive.length,
     integrity,
@@ -162,6 +172,7 @@ export function addVersion(registry, manifest, archive, url) {
     resource_origins: manifest.resource_origins,
     media_origins: manifest.media_origins,
     capabilities: manifest.capabilities,
+    ...(manifest.optional_capabilities?.length ? { optional_capabilities: manifest.optional_capabilities } : {}),
   };
   const entry = { package_id, source_id, name, description, license, versions: [added, ...(listed?.versions ?? [])] };
   const packages = listed ? registry.packages.map((other) => (other === listed ? entry : other)) : [...registry.packages, entry];
