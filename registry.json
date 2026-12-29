@@ -1273,8 +1273,8 @@
             2
           ],
           "minimum_host_version": "0.21.0",
-          "size": 38186,
-          "integrity": "sha512-nqeKAS9IEgIhJNRnH7MPr5Aew3E0yJH7drw5dP0UZkWmcuOUnKGqXA96TRXN5uJ+uKKzrzhO0VJk8dtNV1qmiQ==",
+          "size": 38170,
+          "integrity": "sha512-ipubuBHZj1VUHjkd6e3Fe2xTO6z11AUOqDBKAG9NU4awvlbrjNJegSL6+UHTcfb7A+0YnQYyg7BweIiciLRYAg==",
           "urls": [
             "https://github.com/thedavidweng/openkara-sources/releases/download/applemusic-v0.4.0/openkara-source-applemusic-0.4.0.tar.gz"
           ],
@@ -1447,7 +1447,6 @@
             "track_details",
             "preview",
             "import",
-            "offline",
             "lyrics",
             "similar_tracks",
             "like_tracks"

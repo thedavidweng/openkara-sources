@@ -283,7 +283,7 @@ export default defineSource(manifest, {
   },
 
   async "media.resolve"({ track_id, purpose, quality }) {
-    if (purpose !== "preview" && purpose !== "import" && purpose !== "offline") fail("unsupported_operation");
+    if (purpose !== "preview" && purpose !== "import") fail("unsupported_operation");
     const [, id] = key(track_id);
     const native = hostSupports("native_media:apple");
     if (!id.startsWith("i.")) {
