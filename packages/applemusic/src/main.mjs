@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { defineSource, fail, numberFrom, refuse, session } from "openkara-source-kit";
 import manifest from "../manifest.json" with { type: "json" };
-import { api, AMP, catalogPlayId, key, next, playbackMedia, playlist, requireAccount, songs, track } from "./apple.mjs";
+import { api, AMP, catalogPlayId, continuation, key, next, playbackMedia, playlist, requireAccount, songs, track } from "./apple.mjs";
 
 const region = () => session.credentials?.country ?? "us";
 const library = { id: "library", name: "Library Songs", artwork: null, description: null, track_count: null, section: "personal" };
@@ -23,10 +23,10 @@ const chartList = kind => ({
   section: "charts",
 });
 
-function phase(cursor, prefix) {
-  if (cursor === null) return 0;
+function phaseParams(cursor, prefix) {
+  if (cursor === null) return {};
   if (!cursor.startsWith(prefix)) fail("invalid_cursor");
-  return numberFrom(cursor.slice(prefix.length), 0);
+  return continuation(cursor.slice(prefix.length));
 }
 
 async function searchCatalog({ query: term, cursor }) {
@@ -42,10 +42,10 @@ async function searchCatalog({ query: term, cursor }) {
     const path = kind === "artist"
       ? `catalog/${country}/artists/${value}/view/top-songs`
       : `catalog/${country}/${kind}s/${value}/tracks`;
-    return songs(await api(path, { offset: numberFrom(cursor, 0), limit: 100 }), country);
+    return songs(await api(path, { ...continuation(cursor), limit: 100 }), country);
   }
   const page = await api("catalog/" + region() + "/search", {
-    term, types: "songs", limit: 25, offset: numberFrom(cursor, 0),
+    term, types: "songs", limit: 25, ...continuation(cursor),
   });
   return songs(page.results?.songs ?? { data: [] }, region());
 }
@@ -65,7 +65,7 @@ async function details({ track_ids: ids }) {
   for (const [group, values] of groups) {
     const [country, path] = group.split("|");
     for (let i = 0; i < values.length; i += 25) {
-      const page = await api(path, { ids: values.slice(i, i + 25).join(",") });
+      const page = await api(path, { ids: values.slice(i, i + 25).join(","), ...(path.startsWith("me/library/") ? { include: "catalog" } : {}) });
       for (const item of page.data ?? []) {
         for (const requested of values.slice(i, i + 25).filter(value => value === item.id)) {
           const id = country + "-" + requested;
@@ -97,8 +97,8 @@ async function similarTracks({ track_id, cursor }) {
   let id = original;
   let type = "songs";
   if (id.startsWith("i.")) {
-    const page = await api("me/library/songs", { ids: id });
-    const catalog = catalogPlayId(page.data?.[0]?.attributes?.playParams);
+    const page = await api("me/library/songs/" + encodeURIComponent(id), { include: "catalog" });
+    const catalog = catalogPlayId(page.data?.[0]?.attributes?.playParams, page.data?.[0]);
     if (catalog) id = catalog;
     else type = "library-songs";
   }
@@ -114,7 +114,7 @@ async function similarTracks({ track_id, cursor }) {
 
 async function chartTracks(kind, country, cursor) {
   if (kind === "songs") {
-    const page = await api(`catalog/${country}/charts`, { types: "songs", limit: 25, offset: numberFrom(cursor, 0) });
+    const page = await api(`catalog/${country}/charts`, { types: "songs", limit: 25, ...continuation(cursor) });
     const chart = page.results?.songs?.[0] ?? { data: [] };
     return { playlist: chartList("songs"), ...songs(chart, country) };
   }
@@ -155,9 +155,19 @@ export default defineSource(manifest, {
       const country = storefront?.id;
       if (!/^[a-z]{2}$/.test(country)) fail("source_unavailable");
       const language = storefront?.attributes?.defaultLanguageTag;
-      const id = openkara.encoding.hexEncode(openkara.crypto.digest("sha256", token));
+      let social = null;
+      try {
+        social = (await api("me/social-profile", {}, { credentials: accountCredentials })).data?.[0];
+      } catch (error) {
+        if (error?.code !== "not_found") throw error;
+      }
+      const socialId = typeof social?.id === "string" && /^[\w.-]{3,128}$/.test(social.id) ? social.id : null;
+      const display = typeof social?.attributes?.name === "string" && social.attributes.name.trim().length > 0 && social.attributes.name.trim().length <= 80
+        ? social.attributes.name.trim()
+        : "Apple Music · " + country.toUpperCase();
+      const id = socialId ?? openkara.encoding.hexEncode(openkara.crypto.digest("sha256", token));
       return {
-        account: { id, display_name: "Apple Music · " + country.toUpperCase() },
+        account: { id, display_name: display },
         credentials: {
           ...accountCredentials,
           country,
@@ -169,7 +179,7 @@ export default defineSource(manifest, {
   },
 
   async liked_tracks({ cursor }) {
-    const page = await api("me/library/songs", { "filter[inFavorites]": true, limit: 25, offset: numberFrom(cursor, 0) });
+    const page = await api("me/library/songs", { "filter[inFavorites]": true, limit: 25, ...continuation(cursor), include: "catalog" });
     const result = songs(page, region());
     for (const item of result.items) item.liked = true;
     return result;
@@ -186,15 +196,14 @@ export default defineSource(manifest, {
   async playlists({ cursor }) {
     if (cursor === null || cursor.startsWith("p-")) {
       if (session.state !== "signed_in") return chartPage();
-      const offset = phase(cursor, "p-");
-      const page = await api("me/library/playlists", { limit: 25, offset });
+      const params = phaseParams(cursor, "p-");
+      const page = await api("me/library/playlists", { limit: 25, ...params });
       const items = (page.data ?? []).filter(item => item.attributes?.name).map(playlist);
-      if (!offset) items.unshift(library);
+      if (cursor === null) items.unshift(library);
       return { items, next_cursor: next(page) ? "p-" + next(page) : "r-0" };
     }
     if (cursor.startsWith("r-")) {
-      const offset = phase(cursor, "r-");
-      const page = await api("me/recommendations", { limit: 10, offset, include: "contents" });
+      const page = await api("me/recommendations", { limit: 10, ...phaseParams(cursor, "r-"), include: "contents" });
       const items = new Map();
       for (const group of page.data ?? []) {
         for (const item of group.relationships?.contents?.data ?? []) {
@@ -208,8 +217,7 @@ export default defineSource(manifest, {
     }
     if (cursor === "c") return chartPage();
     if (cursor.startsWith("g-")) {
-      const offset = phase(cursor, "g-");
-      const page = await api("catalog/" + region() + "/genres", { limit: 25, offset });
+      const page = await api("catalog/" + region() + "/genres", { limit: 25, ...phaseParams(cursor, "g-") });
       const items = (page.data ?? []).filter(item => item.type === "genres" && item.id !== "34" && item.attributes?.name).map(genreList);
       return { items, next_cursor: next(page) ? "g-" + next(page) : null };
     }
@@ -217,10 +225,10 @@ export default defineSource(manifest, {
   },
 
   async "playlist.tracks"({ playlist_id, cursor }) {
-    const offset = numberFrom(cursor, 0);
+    const first = cursor === null;
     if (playlist_id === library.id) {
       requireAccount();
-      return { playlist: library, ...songs(await api("me/library/songs", { limit: 25, offset }), region()) };
+      return { playlist: library, ...songs(await api("me/library/songs", { limit: 25, ...continuation(cursor), include: "catalog" }), region()) };
     }
     if (playlist_id === "charts:songs" || playlist_id === "charts:albums") {
       return chartTracks(playlist_id.slice(7), region(), cursor);
@@ -228,7 +236,7 @@ export default defineSource(manifest, {
     if (playlist_id.startsWith("genre-songs:")) {
       const genre = playlist_id.slice(12);
       if (!/^\d+$/.test(genre)) fail("invalid_request");
-      const page = await api(`catalog/${region()}/charts`, { types: "songs", genre, limit: 25, offset });
+      const page = await api(`catalog/${region()}/charts`, { types: "songs", genre, limit: 25, ...continuation(cursor) });
       const chart = page.results?.songs?.[0] ?? { data: [] };
       const item = (await api(`catalog/${region()}/genres/${genre}`)).data?.[0] ?? { id: genre, type: "genres", attributes: { name: "Genre" } };
       return { playlist: genreList(item), ...songs(chart, region()) };
@@ -238,10 +246,11 @@ export default defineSource(manifest, {
     const [, type, id] = match;
     if (type === "library-playlists") requireAccount();
     const path = type === "library-playlists" ? "me/library/playlists/" + id : "catalog/" + region() + "/" + type + "/" + id;
-    const item = (await api(path)).data?.[0];
+    const libraryIncludes = type === "library-playlists" ? { "include[library-songs]": "catalog", "include[library-music-videos]": "catalog" } : {};
+    const item = (await api(path, type === "library-playlists" && first ? { include: "tracks", "limit[tracks]": 100, ...libraryIncludes } : {})).data?.[0];
     if (!item) fail("not_found");
     const embedded = item.relationships?.tracks;
-    const page = !offset && Array.isArray(embedded?.data) ? embedded : await api(path + "/tracks", { limit: 100, offset });
+    const page = first && Array.isArray(embedded?.data) ? embedded : await api(path + "/tracks", { limit: 100, ...continuation(cursor), ...libraryIncludes });
     return { playlist: playlist(item), ...songs(page, region()) };
   },
 
@@ -249,8 +258,8 @@ export default defineSource(manifest, {
     const [country, original] = key(track_id);
     let id = original;
     if (id.startsWith("i.")) {
-      const page = await api("me/library/songs", { ids: id });
-      id = catalogPlayId(page.data?.[0]?.attributes?.playParams);
+      const page = await api("me/library/songs/" + encodeURIComponent(id), { include: "catalog" });
+      id = catalogPlayId(page.data?.[0]?.attributes?.playParams, page.data?.[0]);
       if (!id) return { lyrics: null };
     }
     let plain = null;
@@ -273,9 +282,9 @@ export default defineSource(manifest, {
     if (purpose !== "preview" && purpose !== "import") fail("unsupported_operation");
     const [, id] = key(track_id);
     if (id.startsWith("i.")) {
-      const page = await api("me/library/songs", { ids: id });
+      const page = await api("me/library/songs/" + encodeURIComponent(id), { include: "catalog" });
       const play = page.data?.[0]?.attributes?.playParams;
-      const catalog = catalogPlayId(play);
+      const catalog = catalogPlayId(play, page.data?.[0]);
       return resolveLibrary(id, catalog, page.data?.[0]?.attributes?.durationInMillis ?? null);
     }
     return resolveCatalog(id, null);

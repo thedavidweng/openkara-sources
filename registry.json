@@ -1068,18 +1068,19 @@
       "license": "AGPL-3.0-only",
       "versions": [
         {
-          "version": "0.2.0",
+          "version": "0.3.0",
           "protocol_majors": [
             2
           ],
           "minimum_host_version": "0.21.0",
-          "size": 32498,
-          "integrity": "sha512-RLpkFAq5S3DVjT5MOcEVxD3yq07YdohVxPWxM1W6lRKZO7hhm25zq0hYsbf8HMv+e++RUMkxI5B8Fo8bo6tdAA==",
+          "size": 33469,
+          "integrity": "sha512-yw26EfC/BpPbljw2dfA4q35ZcpAVA7H48B9rmoHLV2e/0u/oc6cx+oAv8gUOEKF4aXNiIawNsZ0Ef6G4dwCz6Q==",
           "urls": [
-            "https://github.com/thedavidweng/openkara-sources/releases/download/applemusic-v0.2.0/openkara-source-applemusic-0.2.0.tar.gz"
+            "https://github.com/thedavidweng/openkara-sources/releases/download/applemusic-v0.3.0/openkara-source-applemusic-0.3.0.tar.gz"
           ],
           "resource_origins": [
             "https://music.apple.com",
+            "https://api.music.apple.com",
             "https://amp-api.music.apple.com",
             "https://play.music.apple.com",
             "https://is1-ssl.mzstatic.com",

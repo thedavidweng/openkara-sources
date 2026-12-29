@@ -1,7 +1,7 @@
 {
   "package_id": "org.openkara.applemusic-quickjs",
   "source_id": "applemusic",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "minimum_host_version": "0.21.0",
   "protocol": {
     "majors": [
@@ -47,6 +47,7 @@
   ],
   "resource_origins": [
     "https://music.apple.com",
+    "https://api.music.apple.com",
     "https://amp-api.music.apple.com",
     "https://play.music.apple.com",
     "https://is1-ssl.mzstatic.com",

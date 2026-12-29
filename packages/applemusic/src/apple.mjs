@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { artwork, fail, mediaUrls, request, session } from "openkara-source-kit";
 
+export const API = "https://api.music.apple.com";
 export const AMP = "https://amp-api.music.apple.com";
 export const WEB = "https://music.apple.com";
 const PLAYBACK = "https://play.music.apple.com/WebObjects/MZPlay.woa/wa/webPlayback";
@@ -91,7 +92,7 @@ export function requireAccount() {
   fail(session.state === "expired" ? "session_expired" : "authentication_required");
 }
 
-export async function api(path, params = {}, { method = "GET", credentials = session.credentials, host = AMP, lyrics = false, body } = {}) {
+export async function api(path, params = {}, { method = "GET", credentials = session.credentials, host = API, lyrics = false, body } = {}) {
   const developer = await developerToken();
   const headers = {
     Authorization: "Bearer " + developer,
@@ -160,16 +161,26 @@ export const cover = attributes => imageResource(
     .replace("{f}", "jpg"),
 );
 
-export function catalogPlayId(playParams) {
+const numericId = value => /^[1-9]\d{0,19}$/.test(String(value ?? "")) ? String(value) : null;
+
+export function catalogPlayId(playParams, item = null) {
   if (playParams?.kind && playParams.kind !== "song") return null;
-  if (/^[1-9]\d{0,19}$/.test(playParams?.catalogId ?? "")) return playParams.catalogId;
-  return !playParams?.isLibrary && /^[1-9]\d{0,19}$/.test(playParams?.id ?? "") ? playParams.id : null;
+  for (const value of [playParams?.catalogId, playParams?.globalId]) {
+    const id = numericId(value);
+    if (id) return id;
+  }
+  for (const related of item?.relationships?.catalog?.data ?? []) {
+    if (related.type === "songs") {
+      const id = numericId(related.id);
+      if (id) return id;
+    }
+  }
+  return !playParams?.isLibrary ? numericId(playParams?.id) : null;
 }
 
 export function track(item, country) {
   const a = item.attributes ?? {};
-  const catalog = catalogPlayId(a.playParams);
-  const id = item.type === "library-songs" ? catalog ?? item.id : item.id;
+  const id = item.id;
   const related = item.relationships?.artists?.data?.map(artist => artist.attributes?.name).filter(Boolean) ?? [];
   return {
     id: country + "-" + id,
@@ -188,8 +199,21 @@ export function track(item, country) {
 export function next(page) {
   if (!page?.next) return null;
   const offset = /[?&]offset=(\d+)/.exec(page.next)?.[1];
-  if (!offset) fail("source_unavailable");
-  return offset;
+  if (offset) return offset;
+  const numbered = /[?&]page=(\d+)/.exec(page.next)?.[1];
+  if (numbered) return "page:" + numbered;
+  fail("source_unavailable");
+}
+
+export function continuation(cursor) {
+  if (cursor?.startsWith("page:")) {
+    const page = cursor.slice(5);
+    if (!/^\d{1,9}$/.test(page)) fail("invalid_cursor");
+    return { page: Number(page) };
+  }
+  if (cursor === null) return {};
+  if (!/^\d{1,9}$/.test(cursor)) fail("invalid_cursor");
+  return { offset: Number(cursor) };
 }
 
 export function songs(page, country) {
@@ -339,7 +363,8 @@ export async function playbackMedia(adamId, duration_ms, { library = false } = {
   let sawEncrypted = false;
   for (const asset of assets) {
     if (typeof asset.URL !== "string") continue;
-    if (/cbc|ctr/i.test(asset.flavor ?? "")) {
+    const declared = typeof asset.metadata?.fileExtension === "string" ? asset.metadata.fileExtension.toLowerCase() : "";
+    if (/cbc|ctr/i.test(asset.flavor ?? "") || /\.m4[vp](?:[?#]|$)/i.test(asset.URL) || declared === "m4p" || declared === "m4v") {
       sawEncrypted = true;
       continue;
     }

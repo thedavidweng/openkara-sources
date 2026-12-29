@@ -17,6 +17,8 @@ const song = { id: "42", type: "songs", attributes: {
 const local = { ...song, id: "i.abc", type: "library-songs" };
 const matched = { ...local, id: "i.matched", attributes: { ...local.attributes, playParams: { id: "i.matched", isLibrary: true, catalogId: "42" } } };
 const upload = { ...local, id: "i.upload", attributes: { ...local.attributes, name: "Upload", playParams: { id: "789", isLibrary: true }, artwork: { url: "https://store-012.blobstore.apple.com/art/{w}x{h}.jpg?X-Amz-Date=21000101T000000Z&X-Amz-Expires=3600&X-Amz-Signature=x" } } };
+const globalMatched = { ...local, id: "i.global", attributes: { ...local.attributes, playParams: { id: "i.global", isLibrary: true, globalId: "42" } } };
+const relatedMatched = { ...local, id: "i.related", attributes: { ...local.attributes, playParams: { id: "i.related", isLibrary: true } }, relationships: { catalog: { data: [{ id: "42", type: "songs" }] } } };
 const list = { id: "p.1", type: "library-playlists", attributes: { name: "List" } };
 const album = { id: "10", type: "albums", attributes: { name: "Album" }, relationships: { tracks: { href: "/v1/catalog/jp/albums/10/tracks" } } };
 const word = '<tt><body><div><p begin="1s" end="3s"><span begin="1s" end="2s">A</span></p></div></body></tt>';
@@ -92,12 +94,17 @@ function respond({ url, headers, method, body }) {
       return timing === "line" ? data({ attributes: { ttml: "<tt/>", ttmlLocalizations: line } }) : data({ attributes: { text: plainText } });
     }
   }
-  assert.equal(origin, "https://amp-api.music.apple.com");
+  assert.equal(origin, "https://api.music.apple.com");
   if (pathname.startsWith("/v1/me/")) assert.equal(headers["media-user-token"], userToken);
   else assert.equal(headers["media-user-token"], undefined);
   if (status) return { status };
+  if (pathname.startsWith("/v1/me/library/songs/")) {
+    const id = decodeURIComponent(pathname.slice("/v1/me/library/songs/".length));
+    return data(id === "i.upload" ? upload : id === "i.matched" ? matched : id === "i.global" ? globalMatched : id === "i.related" ? relatedMatched : local);
+  }
   switch (pathname) {
     case "/v1/me/storefront": return data({ id: "jp", attributes: { defaultLanguageTag: "ja" } });
+    case "/v1/me/social-profile": return data({ id: "social-1", type: "social-profiles", attributes: { name: "Example Listener" } });
     case "/v1/catalog/us/search":
       assert.equal(params.get("term"), "a & b");
       return { body: { results: { songs: { data: [song], next: "/v1/catalog/us/search?offset=25" } } } };
@@ -118,15 +125,20 @@ function respond({ url, headers, method, body }) {
       assert.equal(params.get("l"), "ja");
       if (params.has("ids")) return data(params.get("ids") === "i.upload" ? upload : params.get("ids") === "i.matched" ? matched : local);
       if (params.get("filter[inFavorites]") === "true") return data(song);
-      return data(local, { ...local, attributes: { ...local.attributes, playParams: { catalogId: "42" } } }, upload);
+      return data(local, matched, upload);
     case "/v1/me/library/playlists": return data(list);
     case "/v1/me/library/playlists/p.1": return data(list);
-    case "/v1/me/library/playlists/p.1/tracks": return data(local);
+    case "/v1/me/library/playlists/p.1/tracks":
+      assert.equal(params.get("include[library-songs]"), "catalog");
+      if (!params.has("page")) return { body: { data: [local], next: "/v1/me/library/playlists/p.1/tracks?page=2" } };
+      assert.equal(params.get("page"), "2");
+      return data(matched);
     case "/v1/me/recommendations": return data({ relationships: { contents: { data: [album, album] } } });
     case "/v1/catalog/jp/albums/10": return data(album);
     case "/v1/me/favorites":
-      assert.equal(params.get("ids[songs]"), "42");
-      writes.push(method);
+      if (params.has("ids[songs]")) assert.equal(params.get("ids[songs]"), "42");
+      else assert.equal(params.get("ids[library-songs]"), "i.matched");
+      writes.push(method + ":" + [...params.keys()].filter(name => name.startsWith("ids[")).join(","));
       return { status: 202 };
     default: assert.fail(pathname);
   }
@@ -149,7 +161,8 @@ await assert.rejects(call("similar_tracks", { track_id: "jp-42" }), { code: "aut
 
 const { challenge } = await call("auth.start");
 const { credentials, session } = await call("auth.complete", { challenge, credentials: { "media-user-token": encodedUserToken } });
-assert.equal(session.account.display_name, "Apple Music · JP");
+assert.equal(session.account.id, "social-1");
+assert.equal(session.account.display_name, "Example Listener");
 assert.equal(credentials.country, "jp");
 assert.equal(credentials.language, "ja");
 assert.equal(tokenRequests, 1);
@@ -168,8 +181,13 @@ const genreTracks = await call("playlist.tracks", { playlist_id: "genre-songs:20
 assert.equal(genreTracks.playlist.name, "Alternative Top Songs");
 assert.equal(genreTracks.items[0].id, "jp-42");
 const tracks = async playlist_id => (await call("playlist.tracks", { playlist_id })).items.map(i => i.id);
-assert.deepEqual(await tracks("library"), ["jp-i.abc", "jp-42", "jp-i.upload"]);
-assert.deepEqual(await tracks("library-playlists:p.1"), ["jp-i.abc"]);
+assert.deepEqual(await tracks("library"), ["jp-i.abc", "jp-i.matched", "jp-i.upload"]);
+const libraryPlaylist = await call("playlist.tracks", { playlist_id: "library-playlists:p.1" });
+assert.deepEqual(libraryPlaylist.items.map(i => i.id), ["jp-i.abc"]);
+assert.equal(libraryPlaylist.next_cursor, "page:2");
+const libraryPlaylistPage = await call("playlist.tracks", { playlist_id: "library-playlists:p.1", cursor: libraryPlaylist.next_cursor });
+assert.deepEqual(libraryPlaylistPage.items.map(i => i.id), ["jp-i.matched"]);
+await assert.rejects(call("playlist.tracks", { playlist_id: "library-playlists:p.1", cursor: "page:x" }), { code: "invalid_cursor" });
 assert.deepEqual(await tracks("albums:10"), ["jp-42"]);
 await assert.rejects(tracks("albums:.."), { code: "invalid_request" });
 const details = await call("tracks.get", { track_ids: ["jp-42", "jp-i.abc", "jp-99"] });
@@ -180,7 +198,8 @@ assert.equal(uploadDetails.items[0].artwork.url, "https://store-012.blobstore.ap
 assert.equal(uploadDetails.items[0].artwork.expires_at, "2100-01-01T01:00:00.000Z");
 assert.equal((await call("liked_tracks")).items[0].liked, true);
 for (const liked of [true, false]) await call("tracks.like", { track_id: "jp-42", liked });
-assert.deepEqual(writes, ["POST", "DELETE"]);
+await call("tracks.like", { track_id: "jp-i.matched", liked: true });
+assert.deepEqual(writes, ["POST:ids[songs]", "DELETE:ids[songs]", "POST:ids[library-songs]"]);
 const similar = await call("similar_tracks", { track_id: "jp-42" });
 assert.equal(similar.items[0].id, "jp-42");
 assert.equal(similar.next_cursor, "s:ra.1");
@@ -192,6 +211,8 @@ assert.equal((await call("similar_tracks", { track_id: "jp-i.abc" })).next_curso
 const getLyrics = () => call("lyrics.get", { track_id: "jp-42" });
 assert.deepEqual((await getLyrics()).lyrics, { format: "ttml", text: word });
 assert.equal((await call("lyrics.get", { track_id: "jp-i.matched" })).lyrics.text, word);
+assert.equal((await call("lyrics.get", { track_id: "jp-i.global" })).lyrics.text, word);
+assert.equal((await call("lyrics.get", { track_id: "jp-i.related" })).lyrics.text, word);
 timing = "line";
 assert.equal((await getLyrics()).lyrics.text, line);
 timing = "none";
