@@ -163,10 +163,11 @@ test("the sandbox has only the language and openkara", async (t) => {
 
 test("cookies are kept, and a redirect cannot leave the declared origins", async (t) => {
   const dir = changed(t, { capabilities: ["search"], authentication: { flow: "none" }, requires_authentication: [] });
-  writeFileSync(join(dir, "src/main.mjs"), `export default { search: ({ query }) => openkara.request({ url: query, headers: { Cookie: "own=1" } }) };`);
+  writeFileSync(join(dir, "src/main.mjs"), `export default { search: ({ query }) => openkara.request({ url: query, headers: { Cookie: "own=1", "Music-User-Token": "fixture" } }) };`);
   const seen = [];
   const { call } = await loadSource(dir, {
     respond({ url, headers }) {
+      assert.equal(headers["music-user-token"], url.startsWith("https://img.") ? undefined : "fixture");
       seen.push(`${new URL(url).host} ${headers.cookie ?? "-"}`);
       if (url.endsWith("/in")) return { status: 302, headers: { location: "https://img.example.org/a" }, setCookies: ["s=1; Domain=.example.org; Path=/"] };
       if (url.endsWith("/out")) return { status: 302, headers: { location: "https://other.example.org/a" } };

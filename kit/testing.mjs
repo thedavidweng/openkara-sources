@@ -101,7 +101,7 @@ export async function loadSource(dir = ".", { respond } = {}) {
     jar.store(url, setCookies);
     if (status >= 300 && status < 400 && headers.location) {
       const next = new URL(headers.location, url);
-      const { cookie: _, authorization: __, ...kept } = own;
+      const { cookie: _, authorization: __, "music-user-token": ___, ...kept } = own;
       const asGet = status === 303 || ((status === 301 || status === 302) && request.method === "POST");
       return send({ url: next.href, method: asGet ? "GET" : request.method, body: asGet ? undefined : request.body, headers: next.origin === url.origin ? own : kept }, hops + 1);
     }
