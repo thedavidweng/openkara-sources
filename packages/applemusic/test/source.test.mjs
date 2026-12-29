@@ -224,7 +224,7 @@ assert.equal((await getLyrics()).lyrics, null);
 const encrypted = await call("media.resolve", { track_id: "jp-42", purpose: "preview" });
 assert.equal(encrypted.kind, "refusal");
 assert.equal(encrypted.refusal.reason, "unavailable");
-assert.match(encrypted.refusal.message, /encrypted HLS/);
+assert.match(encrypted.refusal.message, /encrypted audio/);
 const direct = await call("media.resolve", { track_id: "jp-i.upload", purpose: "import" });
 assert.equal(direct.kind, "media");
 assert.equal(direct.media.url, "https://store-012.blobstore.apple.com/upload.mp3?X-Amz-Date=21000101T000000Z&X-Amz-Expires=3600&X-Amz-Signature=x");

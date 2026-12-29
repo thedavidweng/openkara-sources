@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { defineSource, fail, numberFrom, refuse, session } from "openkara-source-kit";
+import { defineSource, fail, hostSupports, numberFrom, refuse, session } from "openkara-source-kit";
 import manifest from "../manifest.json" with { type: "json" };
-import { api, AMP, catalogPlayId, continuation, key, next, playbackMedia, playlist, requireAccount, songs, track } from "./apple.mjs";
+import { api, AMP, catalogPlayId, continuation, key, next, playbackMedia, playlist, reportPlaybackEvents, requireAccount, songs, track } from "./apple.mjs";
 
 const region = () => session.credentials?.country ?? "us";
 const library = { id: "library", name: "Library Songs", artwork: null, description: null, track_count: null, section: "personal" };
@@ -254,7 +254,7 @@ export default defineSource(manifest, {
     return { playlist: playlist(item), ...songs(page, region()) };
   },
 
-  async "lyrics.get"({ track_id }) {
+  async "lyrics.get"({ track_id, language, script }) {
     const [country, original] = key(track_id);
     let id = original;
     if (id.startsWith("i.")) {
@@ -262,10 +262,14 @@ export default defineSource(manifest, {
       id = catalogPlayId(page.data?.[0]?.attributes?.playParams, page.data?.[0]);
       if (!id) return { lyrics: null };
     }
+    let preferred = typeof language === "string" && /^[a-zA-Z]{2,8}$/.test(language) ? language : session.credentials?.language ?? "en";
+    if (typeof script === "string" && /^[a-zA-Z]{4}$/.test(script) && !preferred.toLowerCase().includes("-" + script.toLowerCase())) {
+      preferred += "-" + script;
+    }
     let plain = null;
     for (const kind of ["syllable-lyrics", "lyrics"]) {
       const page = await api(`catalog/${country}/songs/${id}/${kind}`, {
-        extend: "ttmlLocalizations", "l[lyrics]": session.credentials?.language ?? "en",
+        extend: "ttmlLocalizations", "l[lyrics]": preferred,
       }, { host: AMP, lyrics: true });
       const attributes = page.data?.[0]?.attributes;
       for (const text of [attributes?.ttmlLocalizations, attributes?.ttml]) {
@@ -278,34 +282,75 @@ export default defineSource(manifest, {
     return { lyrics: plain ? { format: "lrc", text: plain } : null };
   },
 
-  async "media.resolve"({ track_id, purpose }) {
-    if (purpose !== "preview" && purpose !== "import") fail("unsupported_operation");
+  async "media.resolve"({ track_id, purpose, quality }) {
+    if (purpose !== "preview" && purpose !== "import" && purpose !== "offline") fail("unsupported_operation");
     const [, id] = key(track_id);
-    if (id.startsWith("i.")) {
-      const page = await api("me/library/songs/" + encodeURIComponent(id), { include: "catalog" });
-      const play = page.data?.[0]?.attributes?.playParams;
-      const catalog = catalogPlayId(play, page.data?.[0]);
-      return resolveLibrary(id, catalog, page.data?.[0]?.attributes?.durationInMillis ?? null);
+    const native = hostSupports("native_media:apple");
+    if (!id.startsWith("i.")) {
+      // Catalog audio is member-encrypted HLS the web flow cannot decode. When
+      // the host has the native Apple backend the resolution happens there,
+      // which also means no web sign-in is needed for playback at all.
+      if (native) return { kind: "media", media: nativeMedia("catalog", id, null, quality) };
+      return resolveCatalog(id, null);
     }
-    return resolveCatalog(id, null);
+    const page = await api("me/library/songs/" + encodeURIComponent(id), { include: "catalog" });
+    const play = page.data?.[0]?.attributes?.playParams;
+    const catalog = catalogPlayId(play, page.data?.[0]);
+    const duration = page.data?.[0]?.attributes?.durationInMillis ?? null;
+    return resolveLibrary(id, catalog, duration, native, quality);
+  },
+
+  async "playback.events"({ events }) {
+    if (!Array.isArray(events)) fail("invalid_request");
+    return reportPlaybackEvents(events);
   },
 });
 
-async function resolveLibrary(id, catalog, duration_ms) {
-  const playback = await playbackMedia(id, duration_ms, { library: true });
-  if (playback.url) return { kind: "media", media: playback };
-  if (catalog) return resolveCatalog(catalog, duration_ms);
-  if (playback.encrypted) {
-    return refuse("unavailable", "Apple Music provides this library stream only as encrypted HLS, which OpenKara cannot decode yet.");
+const NATIVE_QUALITIES = new Set(["efficient", "high", "lossless", "hires"]);
+
+function nativeMedia(kind, id, duration_ms, quality) {
+  return {
+    backend: "apple",
+    ref: "v1:" + kind + ":" + id,
+    container: "mp4",
+    content_type: "audio/mp4",
+    file_extension: "m4a",
+    ...(duration_ms ? { duration_ms } : {}),
+    ...(NATIVE_QUALITIES.has(quality) ? { quality } : {}),
+  };
+}
+
+async function resolveLibrary(id, catalog, duration_ms, native, quality) {
+  let playback = null;
+  if (session.state === "signed_in") {
+    playback = await playbackMedia(id, duration_ms, { library: true });
+    // Unencrypted uploads keep their direct blobstore URL: it plays without
+    // any native account, in the browser too.
+    if (playback.url) return { kind: "media", media: playback };
   }
-  return refuse("unavailable", playback.message ?? "Apple Music did not offer a directly playable stream for this library song.");
+  if (native) {
+    // The native backend owns the full equivalence problem: catalog pairing,
+    // upload fallback and FairPlay, without a web sign-in.
+    return { kind: "media", media: nativeMedia("library", id, duration_ms, quality) };
+  }
+  if (catalog && session.state === "signed_in") return resolveCatalog(catalog, duration_ms);
+  if (!session.state || session.state !== "signed_in") {
+    return refuse("sign_in_required", "Sign in to Apple Music to play this library song.");
+  }
+  if (playback?.encrypted) {
+    return refuse("unavailable", "Apple Music provides this library stream only as encrypted audio, which this version of OpenKara cannot decode.");
+  }
+  return refuse("unavailable", playback?.message ?? "Apple Music did not offer a directly playable stream for this library song.");
 }
 
 async function resolveCatalog(id, duration_ms) {
+  if (session.state !== "signed_in") {
+    return refuse("sign_in_required", "Sign in to Apple Music to play this track.");
+  }
   const playback = await playbackMedia(id, duration_ms);
   if (playback.url) return { kind: "media", media: playback };
   if (playback.encrypted) {
-    return refuse("unavailable", "Apple Music provides this subscriber stream only as encrypted HLS, which OpenKara cannot decode yet.");
+    return refuse("unavailable", "Apple Music provides this subscriber stream only as encrypted audio, which this version of OpenKara cannot decode.");
   }
   return refuse("unavailable", playback.message ?? "Apple Music did not offer a directly playable stream for this track.");
 }

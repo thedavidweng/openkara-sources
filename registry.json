@@ -12,6 +12,49 @@
       "license": "AGPL-3.0-only",
       "versions": [
         {
+          "version": "2.2.5",
+          "protocol_majors": [
+            2
+          ],
+          "minimum_host_version": "0.19.0",
+          "size": 25202,
+          "integrity": "sha512-WEw5dB+pG1yNEx/hG/CqDr9Hep+dWNUPQzbVbAj4I8K5VcbjVCiju+GUDhCLOU3YkdeXwssUknO/FtgbLJa/VQ==",
+          "urls": [
+            "https://github.com/thedavidweng/openkara-sources/releases/download/netease-v2.2.5/openkara-source-netease-2.2.5.tar.gz"
+          ],
+          "resource_origins": [
+            "https://p1.music.126.net",
+            "https://p2.music.126.net",
+            "https://p3.music.126.net",
+            "https://p4.music.126.net",
+            "https://music.163.com",
+            "https://interfacepc.music.163.com"
+          ],
+          "media_origins": [
+            "https://m7.music.126.net",
+            "https://m701.music.126.net",
+            "https://m702.music.126.net",
+            "https://m703.music.126.net",
+            "https://m704.music.126.net",
+            "https://m8.music.126.net",
+            "https://m801.music.126.net",
+            "https://m802.music.126.net",
+            "https://m803.music.126.net",
+            "https://m804.music.126.net",
+            "https://m10.music.126.net"
+          ],
+          "capabilities": [
+            "search",
+            "liked_tracks",
+            "playlists",
+            "playlist_tracks",
+            "track_details",
+            "preview",
+            "import",
+            "lyrics"
+          ]
+        },
+        {
           "version": "2.2.4",
           "protocol_majors": [
             2
@@ -446,6 +489,44 @@
       "license": "AGPL-3.0-only",
       "versions": [
         {
+          "version": "1.1.2",
+          "protocol_majors": [
+            2
+          ],
+          "minimum_host_version": "0.21.0",
+          "size": 28904,
+          "integrity": "sha512-/YF7g7DRVqgn2yNFKg3prjTjm7VcE1OWw10gwtDOFnkiuLSYbgHzjx35nppSRJe1bkIqRTHSLyVTqDTpgSQoIg==",
+          "urls": [
+            "https://github.com/thedavidweng/openkara-sources/releases/download/qqmusic-v1.1.2/openkara-source-qqmusic-1.1.2.tar.gz"
+          ],
+          "resource_origins": [
+            "https://c.y.qq.com",
+            "https://c6.y.qq.com",
+            "https://u.y.qq.com",
+            "https://y.gtimg.cn",
+            "https://qpic.y.qq.com"
+          ],
+          "media_origins": [
+            "https://ws.stream.qqmusic.qq.com",
+            "https://ws6.stream.qqmusic.qq.com",
+            "https://dl.stream.qqmusic.qq.com",
+            "https://isure.stream.qqmusic.qq.com",
+            "https://isure6.stream.qqmusic.qq.com",
+            "https://sjy.stream.qqmusic.qq.com",
+            "https://sjy6.stream.qqmusic.qq.com",
+            "https://aqqmusic.tc.qq.com"
+          ],
+          "capabilities": [
+            "search",
+            "playlists",
+            "playlist_tracks",
+            "track_details",
+            "preview",
+            "import",
+            "lyrics"
+          ]
+        },
+        {
           "version": "1.1.1",
           "protocol_majors": [
             2
@@ -642,6 +723,59 @@
       "license": "AGPL-3.0-only",
       "versions": [
         {
+          "version": "1.0.4",
+          "protocol_majors": [
+            2
+          ],
+          "minimum_host_version": "0.19.0",
+          "size": 21429,
+          "integrity": "sha512-t++dKXJFrOyh6mj/gIn9qwMaRqwHx4fXsbba0mUdTgVNI3KZrqd0fHwuryXiHeaXzp6q2nH/vqW0P9VQlODEQg==",
+          "urls": [
+            "https://github.com/thedavidweng/openkara-sources/releases/download/bilibili-v1.0.4/openkara-source-bilibili-1.0.4.tar.gz"
+          ],
+          "resource_origins": [
+            "https://www.bilibili.com",
+            "https://api.bilibili.com",
+            "https://passport.bilibili.com",
+            "https://b23.tv",
+            "https://i0.hdslb.com",
+            "https://i1.hdslb.com",
+            "https://i2.hdslb.com"
+          ],
+          "media_origins": [
+            "https://upos-sz-mirrorcosov.bilivideo.com",
+            "https://upos-hz-mirrorakam.akamaized.net",
+            "https://upos-sz-mirrorcos.bilivideo.com",
+            "https://upos-sz-mirrorcosb.bilivideo.com",
+            "https://upos-sz-mirrorcoso1.bilivideo.com",
+            "https://upos-sz-mirrorali.bilivideo.com",
+            "https://upos-sz-mirroralib.bilivideo.com",
+            "https://upos-sz-mirroralio1.bilivideo.com",
+            "https://upos-sz-mirroraliov.bilivideo.com",
+            "https://upos-sz-mirrorhw.bilivideo.com",
+            "https://upos-sz-mirrorhwb.bilivideo.com",
+            "https://upos-sz-mirrorhwo1.bilivideo.com",
+            "https://upos-sz-mirrorbd.bilivideo.com",
+            "https://upos-sz-mirrorbdb.bilivideo.com",
+            "https://upos-sz-mirror08c.bilivideo.com",
+            "https://upos-sz-mirror08ct.bilivideo.com",
+            "https://upos-sz-mirror08h.bilivideo.com",
+            "https://upos-sz-mirror14b.bilivideo.com",
+            "https://upos-sz-mirrorctos.bilivideo.com",
+            "https://upos-sz-estgcos.bilivideo.com",
+            "https://upos-sz-estgoss.bilivideo.com",
+            "https://upos-sz-estghw.bilivideo.com"
+          ],
+          "capabilities": [
+            "search",
+            "playlists",
+            "playlist_tracks",
+            "track_details",
+            "preview",
+            "import"
+          ]
+        },
+        {
           "version": "1.0.3",
           "protocol_majors": [
             2
@@ -823,6 +957,39 @@
       "license": "AGPL-3.0-only",
       "versions": [
         {
+          "version": "1.2.3",
+          "protocol_majors": [
+            2
+          ],
+          "minimum_host_version": "0.29.0",
+          "size": 42469,
+          "integrity": "sha512-68npgqM/NuNb1mSq7DMjRYokK40vEi6HO6WM8lUGxlictxHAt5rxAsMhLrCxN3swa/Nx+LG7J6rdWRbBuzbDLQ==",
+          "urls": [
+            "https://github.com/thedavidweng/openkara-sources/releases/download/karafun-v1.2.3/openkara-source-karafun-1.2.3.tar.gz"
+          ],
+          "resource_origins": [
+            "https://api.karafun.com",
+            "https://www.karafun.com",
+            "https://cdnaws.recis.io",
+            "https://kf.assets.recis.io"
+          ],
+          "media_origins": [
+            "https://kf.assets.recis.io"
+          ],
+          "capabilities": [
+            "search",
+            "liked_tracks",
+            "playlists",
+            "playlist_tracks",
+            "track_details",
+            "preview",
+            "lyrics",
+            "similar_tracks",
+            "like_tracks",
+            "offline"
+          ]
+        },
+        {
           "version": "1.2.2",
           "protocol_majors": [
             2
@@ -993,6 +1160,39 @@
       "license": "AGPL-3.0-only",
       "versions": [
         {
+          "version": "1.0.2",
+          "protocol_majors": [
+            2
+          ],
+          "minimum_host_version": "0.21.0",
+          "size": 24196,
+          "integrity": "sha512-aHXVw4PD7d4xqdhR2/roA0OOcnzFCBX3L4M2HhVFA2rqVe2uTK5TknJX7H83tyE3QhceqeLvPQTjgtCUWZzc7A==",
+          "urls": [
+            "https://github.com/thedavidweng/openkara-sources/releases/download/kugou-v1.0.2/openkara-source-kugou-1.0.2.tar.gz"
+          ],
+          "resource_origins": [
+            "https://complexsearch.kugou.com",
+            "https://gateway.kugou.com",
+            "https://wwwapi.kugou.com",
+            "https://lyrics.kugou.com",
+            "https://imge.kugou.com",
+            "https://singerimg.kugou.com"
+          ],
+          "media_origins": [
+            "https://webfs.kugou.com",
+            "https://webfs.tx.kugou.com",
+            "https://sharefs.kugou.com",
+            "https://sharefs.tx.kugou.com"
+          ],
+          "capabilities": [
+            "search",
+            "track_details",
+            "preview",
+            "import",
+            "lyrics"
+          ]
+        },
+        {
           "version": "1.0.1",
           "protocol_majors": [
             2
@@ -1064,9 +1264,199 @@
       "package_id": "org.openkara.applemusic-quickjs",
       "source_id": "applemusic",
       "name": "Apple Music",
-      "description": "Search Apple Music, browse charts and your library, favorites, recommendations and similar tracks, read synced lyrics, and play or import unencrypted uploads.",
+      "description": "Search Apple Music, browse charts and your library, favorites, recommendations and similar tracks, read synced lyrics, and play or import member audio with a native Apple account or unencrypted uploads directly.",
       "license": "AGPL-3.0-only",
       "versions": [
+        {
+          "version": "0.4.0",
+          "protocol_majors": [
+            2
+          ],
+          "minimum_host_version": "0.21.0",
+          "size": 38186,
+          "integrity": "sha512-nqeKAS9IEgIhJNRnH7MPr5Aew3E0yJH7drw5dP0UZkWmcuOUnKGqXA96TRXN5uJ+uKKzrzhO0VJk8dtNV1qmiQ==",
+          "urls": [
+            "https://github.com/thedavidweng/openkara-sources/releases/download/applemusic-v0.4.0/openkara-source-applemusic-0.4.0.tar.gz"
+          ],
+          "resource_origins": [
+            "https://music.apple.com",
+            "https://api.music.apple.com",
+            "https://amp-api.music.apple.com",
+            "https://play.music.apple.com",
+            "https://universal-activity-service.itunes.apple.com",
+            "https://is1-ssl.mzstatic.com",
+            "https://is2-ssl.mzstatic.com",
+            "https://is3-ssl.mzstatic.com",
+            "https://is4-ssl.mzstatic.com",
+            "https://is5-ssl.mzstatic.com"
+          ],
+          "media_origins": [
+            "https://aod-ssl.itunes.apple.com",
+            "https://aod.itunes.apple.com",
+            "https://audio-ssl.itunes.apple.com",
+            "https://audio.itunes.apple.com",
+            "https://store-001.blobstore.apple.com",
+            "https://store-002.blobstore.apple.com",
+            "https://store-003.blobstore.apple.com",
+            "https://store-004.blobstore.apple.com",
+            "https://store-005.blobstore.apple.com",
+            "https://store-006.blobstore.apple.com",
+            "https://store-007.blobstore.apple.com",
+            "https://store-008.blobstore.apple.com",
+            "https://store-009.blobstore.apple.com",
+            "https://store-010.blobstore.apple.com",
+            "https://store-011.blobstore.apple.com",
+            "https://store-012.blobstore.apple.com",
+            "https://store-013.blobstore.apple.com",
+            "https://store-014.blobstore.apple.com",
+            "https://store-015.blobstore.apple.com",
+            "https://store-016.blobstore.apple.com",
+            "https://store-017.blobstore.apple.com",
+            "https://store-018.blobstore.apple.com",
+            "https://store-019.blobstore.apple.com",
+            "https://store-020.blobstore.apple.com",
+            "https://store-021.blobstore.apple.com",
+            "https://store-022.blobstore.apple.com",
+            "https://store-023.blobstore.apple.com",
+            "https://store-024.blobstore.apple.com",
+            "https://store-025.blobstore.apple.com",
+            "https://store-026.blobstore.apple.com",
+            "https://store-027.blobstore.apple.com",
+            "https://store-028.blobstore.apple.com",
+            "https://store-029.blobstore.apple.com",
+            "https://store-030.blobstore.apple.com",
+            "https://store-031.blobstore.apple.com",
+            "https://store-032.blobstore.apple.com",
+            "https://store-033.blobstore.apple.com",
+            "https://store-034.blobstore.apple.com",
+            "https://store-035.blobstore.apple.com",
+            "https://store-036.blobstore.apple.com",
+            "https://store-037.blobstore.apple.com",
+            "https://store-991.blobstore.apple.com",
+            "https://store-994.blobstore.apple.com",
+            "https://store-995.blobstore.apple.com",
+            "https://store-996.blobstore.apple.com",
+            "https://store-997.blobstore.apple.com",
+            "https://store-001-mr.blobstore.apple.com",
+            "https://store-001-st.blobstore.apple.com",
+            "https://store-002-nk.blobstore.apple.com",
+            "https://store-002-st.blobstore.apple.com",
+            "https://store-003-mr.blobstore.apple.com",
+            "https://store-003-st.blobstore.apple.com",
+            "https://store-004-ci.blobstore.apple.com",
+            "https://store-004-qs.blobstore.apple.com",
+            "https://store-005-ci.blobstore.apple.com",
+            "https://store-005-qs.blobstore.apple.com",
+            "https://store-006-ci.blobstore.apple.com",
+            "https://store-006-qs.blobstore.apple.com",
+            "https://store-007-ci.blobstore.apple.com",
+            "https://store-007-qs.blobstore.apple.com",
+            "https://store-008-ci.blobstore.apple.com",
+            "https://store-008-qs.blobstore.apple.com",
+            "https://store-009-ci.blobstore.apple.com",
+            "https://store-009-qs.blobstore.apple.com",
+            "https://store-009-rgn.blobstore.apple.com",
+            "https://store-010-ci.blobstore.apple.com",
+            "https://store-010-qs.blobstore.apple.com",
+            "https://store-011-ci.blobstore.apple.com",
+            "https://store-011-qs.blobstore.apple.com",
+            "https://store-012-ci.blobstore.apple.com",
+            "https://store-012-qs.blobstore.apple.com",
+            "https://store-013-ci.blobstore.apple.com",
+            "https://store-013-qs.blobstore.apple.com",
+            "https://store-014-ci.blobstore.apple.com",
+            "https://store-014-qs.blobstore.apple.com",
+            "https://store-015-ci.blobstore.apple.com",
+            "https://store-015-qs.blobstore.apple.com",
+            "https://store-016-ci.blobstore.apple.com",
+            "https://store-016-qs.blobstore.apple.com",
+            "https://store-017-ci.blobstore.apple.com",
+            "https://store-017-qs.blobstore.apple.com",
+            "https://store-018-ci.blobstore.apple.com",
+            "https://store-018-qs.blobstore.apple.com",
+            "https://store-019-ci.blobstore.apple.com",
+            "https://store-019-qs.blobstore.apple.com",
+            "https://store-020-ci.blobstore.apple.com",
+            "https://store-020-qs.blobstore.apple.com",
+            "https://store-021-ci.blobstore.apple.com",
+            "https://store-021-qs.blobstore.apple.com",
+            "https://store-022-ci.blobstore.apple.com",
+            "https://store-022-qs.blobstore.apple.com",
+            "https://store-023-ci.blobstore.apple.com",
+            "https://store-023-qs.blobstore.apple.com",
+            "https://store-023-rgn.blobstore.apple.com",
+            "https://store-024-mr.blobstore.apple.com",
+            "https://store-024-pv.blobstore.apple.com",
+            "https://store-025-mr.blobstore.apple.com",
+            "https://store-025-pv.blobstore.apple.com",
+            "https://store-026-mr.blobstore.apple.com",
+            "https://store-026-pv.blobstore.apple.com",
+            "https://store-027-mr.blobstore.apple.com",
+            "https://store-027-pv.blobstore.apple.com",
+            "https://store-028-mr.blobstore.apple.com",
+            "https://store-028-pv.blobstore.apple.com",
+            "https://store-029-mr.blobstore.apple.com",
+            "https://store-029-pv.blobstore.apple.com",
+            "https://store-030-ms.blobstore.apple.com",
+            "https://store-030-st.blobstore.apple.com",
+            "https://store-031-ci.blobstore.apple.com",
+            "https://store-031-qs.blobstore.apple.com",
+            "https://store-032-ci.blobstore.apple.com",
+            "https://store-032-qs.blobstore.apple.com",
+            "https://store-033-ci.blobstore.apple.com",
+            "https://store-033-qs.blobstore.apple.com",
+            "https://store-034-mr.blobstore.apple.com",
+            "https://store-034-ms.blobstore.apple.com",
+            "https://store-035-mr.blobstore.apple.com",
+            "https://store-035-ms.blobstore.apple.com",
+            "https://store-036-ci.blobstore.apple.com",
+            "https://store-036-qs.blobstore.apple.com",
+            "https://store-037-mr.blobstore.apple.com",
+            "https://store-037-ms.blobstore.apple.com",
+            "https://store-991-mr.blobstore.apple.com",
+            "https://store-991-ms.blobstore.apple.com",
+            "https://store-991-pv.blobstore.apple.com",
+            "https://store-994-ci.blobstore.apple.com",
+            "https://store-994-qs.blobstore.apple.com",
+            "https://store-995-ci.blobstore.apple.com",
+            "https://store-995-qs.blobstore.apple.com",
+            "https://store-996-mr.blobstore.apple.com",
+            "https://store-996-pv.blobstore.apple.com",
+            "https://store-997-ci.blobstore.apple.com",
+            "https://store-997-qs.blobstore.apple.com",
+            "https://cdn-store-004.blobstore.apple.com",
+            "https://cdn-store-025.blobstore.apple.com",
+            "https://cdn-store-026.blobstore.apple.com",
+            "https://cdn-store-028.blobstore.apple.com",
+            "https://cdn-store-029.blobstore.apple.com",
+            "https://cdn-store-030.blobstore.apple.com",
+            "https://cdn-store-031.blobstore.apple.com",
+            "https://cdn-store-032.blobstore.apple.com",
+            "https://cdn-store-033.blobstore.apple.com",
+            "https://cdn-store-034.blobstore.apple.com",
+            "https://cdn-store-035.blobstore.apple.com",
+            "https://cdn-store-036.blobstore.apple.com",
+            "https://cdn-store-037.blobstore.apple.com",
+            "https://cdn-store-200.blobstore.apple.com"
+          ],
+          "capabilities": [
+            "search",
+            "liked_tracks",
+            "playlists",
+            "playlist_tracks",
+            "track_details",
+            "preview",
+            "import",
+            "offline",
+            "lyrics",
+            "similar_tracks",
+            "like_tracks"
+          ],
+          "optional_capabilities": [
+            "native_media:apple",
+            "playback_events"
+          ]
+        },
         {
           "version": "0.3.0",
           "protocol_majors": [

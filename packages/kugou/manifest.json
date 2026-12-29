@@ -1,7 +1,7 @@
 {
   "package_id": "org.openkara.kugou-quickjs",
   "source_id": "kugou",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "minimum_host_version": "0.21.0",
   "protocol": {
     "majors": [

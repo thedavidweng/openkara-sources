@@ -209,6 +209,17 @@ export declare const session: {
   credentials: Credentials | null;
 };
 
+/** What the host offers, captured from the describe handshake. */
+export declare const host: {
+  /** Core capabilities and registered native media backends, as "native_media:<backend>". */
+  capabilities: string[];
+  /** The protocol minor the host speaks. */
+  minor: number;
+};
+
+/** Whether the host supports a capability such as "native_media:apple". */
+export declare function hostSupports(capability: string): boolean;
+
 export declare function defineSource(manifest: object, methods: Methods): object;
 export declare function fail(code: ErrorCode, message?: string): never;
 export declare function refuse(reason: RefusalReason, message: string): Resolution;

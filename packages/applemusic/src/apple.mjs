@@ -182,6 +182,17 @@ export function track(item, country) {
   const a = item.attributes ?? {};
   const id = item.id;
   const related = item.relationships?.artists?.data?.map(artist => artist.attributes?.name).filter(Boolean) ?? [];
+  const libraryItem = item.type === "library-songs" || String(id).startsWith("i.");
+  const ids = [];
+  const accountId = session.account?.id;
+  if (libraryItem) {
+    ids.push({ kind: "library", value: id, storefront: country, ...(accountId ? { account_id: accountId } : {}) });
+    const catalog = catalogPlayId(a.playParams, item);
+    if (catalog) ids.push({ kind: "catalog", value: catalog, storefront: country });
+  } else {
+    ids.push({ kind: "catalog", value: id, storefront: country });
+  }
+  if (a.isrc) ids.push({ kind: "isrc", value: a.isrc });
   return {
     id: country + "-" + id,
     title: a.name,
@@ -191,6 +202,8 @@ export function track(item, country) {
     artwork: cover(a),
     isrc: a.isrc ?? null,
     refusal: null,
+    identities: ids,
+    ...(libraryItem && accountId ? { account_id: accountId } : {}),
     ...(a.releaseDate && { release_year: Number(a.releaseDate.slice(0, 4)) }),
     ...(typeof a.inFavorites === "boolean" && { liked: a.inFavorites }),
   };
@@ -388,4 +401,141 @@ export async function playbackMedia(adamId, duration_ms, { library = false } = {
   }
   if (song?.["hls-playlist-url"]) sawEncrypted = true;
   return { encrypted: sawEncrypted };
+}
+
+// --- Play activity reporting, as MusicKit posts it -----------------------------
+
+const ACTIVITY = "https://universal-activity-service.itunes.apple.com/play";
+const ACTIVITY_BUILD = "2644.9.0-external";
+const ACTIVITY_AGENT = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15";
+const CONTAINER_TYPES = { none: 0, radio: 1, playlist: 2, album: 3, artist: 4 };
+const END_REASONS = {
+  other: 1, skipped_forward: 2, paused: 3, changed_item: 5, natural_end: 7,
+  scrub_begin: 12, scrub_end: 13, skipped_backward: 14, exited: 17,
+};
+
+function playMode(mode = {}) {
+  return {
+    "auto-play-mode": mode.autoplay ? 2 : 1,
+    "repeat-play-mode": mode.repeat === "one" ? 2 : mode.repeat === "all" ? 3 : 1,
+    "shuffle-play-mode": mode.shuffle ? 2 : 1,
+  };
+}
+
+function uuidLike() {
+  const bytes = openkara.crypto.randomBytes(16);
+  const hex = openkara.encoding.hexEncode(bytes);
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}`.toUpperCase();
+}
+
+/** MusicKit start/end event skeletons for one ordered protocol playback event. */
+function activitySkeletons(event) {
+  const start = Math.max(0, Math.floor(event.start_position_ms ?? 0));
+  const end = Math.max(0, Math.floor(event.end_position_ms ?? start));
+  switch (event.event) {
+    case "start":
+    case "resume":
+      return [{ type: 1, start }];
+    case "pause":
+      return [{ type: 0, start, end, reason: END_REASONS.paused }];
+    case "seek":
+      if (end === start) return [];
+      return [
+        { type: 0, start: 0, end: start, reason: END_REASONS.scrub_begin },
+        { type: 0, start, end, reason: END_REASONS.scrub_end },
+      ];
+    case "end":
+      return [{ type: 0, start, end, reason: END_REASONS[event.end_reason] ?? END_REASONS.other }];
+    default:
+      return [];
+  }
+}
+
+function activityBody(event, skeleton, credentials, developer) {
+  const container = event.container ?? {};
+  const occurred = Date.parse(event.occurred_at ?? "");
+  return {
+    "build-version": "AppleMusic/1.0 macOS/10.15.7 model/MacIntel build/" + ACTIVITY_BUILD,
+    "developer-token": developer,
+    "user-token": credentials["media-user-token"],
+    "user-agent": ACTIVITY_AGENT,
+    "event-type": skeleton.type,
+    type: 1,
+    "media-type": 0,
+    "container-type": CONTAINER_TYPES[container.type] ?? 0,
+    "feature-name": "music_kit-integration",
+    ids: { "subscription-adam-id": event.catalog_id },
+    "media-duration-in-milliseconds": Math.max(0, Math.floor(event.duration_ms ?? 0)),
+    "persistent-id": uuidLike(),
+    "play-mode": playMode(event.playback_mode),
+    "private-enabled": false,
+    "sb-enabled": true,
+    "siri-initiated": false,
+    "internal-build": false,
+    "source-type": 16,
+    "store-front": credentials.country ?? "us",
+    offline: event.offline === true,
+    "utc-offset-in-seconds": -new Date().getTimezoneOffset() * 60,
+    "start-position-in-milliseconds": skeleton.start,
+    ...(skeleton.type === 1
+      ? { "event-reason-hint-type": 0 }
+      : {
+          "end-position-in-milliseconds": skeleton.end,
+          "end-reason-type": skeleton.reason,
+        }),
+    "milliseconds-since-play": Number.isFinite(occurred) ? Math.max(0, Date.now() - occurred) : 0,
+  };
+}
+
+async function postActivity(body, credentials, developer) {
+  const res = await openkara.request({
+    url: ACTIVITY,
+    method: "POST",
+    headers: {
+      Authorization: "Bearer " + developer,
+      "Media-User-Token": credentials["media-user-token"],
+      Origin: WEB,
+      Referer: WEB + "/",
+      "User-Agent": ACTIVITY_AGENT,
+      Accept: "application/json",
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ client_id: "JSCLIENT", event_type: "JSPLAY", data: [body] }),
+    responseType: "text",
+  });
+  if (res.status === 401 || res.status === 403) fail("session_expired");
+  if (res.status === 429) fail("rate_limited");
+  if (res.status < 200 || res.status >= 300) fail("network", "HTTP " + res.status);
+}
+
+/**
+ * Reports ordered playback events to Apple's play-activity service. Events for
+ * tracks without a catalog identity are skipped rather than fabricated.
+ */
+export async function reportPlaybackEvents(events) {
+  const credentials = session.credentials;
+  if (session.state !== "signed_in" || !credentials?.["media-user-token"]) return { reported: 0 };
+  const developer = await developerToken();
+  const trackValue = id => /^[a-z]{2}-(\d+|i\.[A-Za-z0-9_-]+)$/.exec(id ?? "")?.[1] ?? null;
+  const libraryIds = [...new Set(events.map(e => trackValue(e?.track_id)).filter(id => id?.startsWith("i.")))];
+  const catalogOf = new Map();
+  for (let i = 0; i < libraryIds.length; i += 25) {
+    const page = await api("me/library/songs", { ids: libraryIds.slice(i, i + 25).join(","), include: "catalog" });
+    for (const item of page.data ?? []) {
+      const catalog = catalogPlayId(item.attributes?.playParams, item);
+      if (catalog) catalogOf.set(item.id, catalog);
+    }
+  }
+  let reported = 0;
+  for (const event of events) {
+    const value = trackValue(event?.track_id);
+    if (!value) continue;
+    const catalog = value.startsWith("i.") ? catalogOf.get(value) : value;
+    if (!catalog) continue;
+    for (const skeleton of activitySkeletons(event)) {
+      await postActivity(activityBody({ ...event, catalog_id: catalog }, skeleton, credentials, developer), credentials, developer);
+      reported++;
+    }
+  }
+  return { reported };
 }

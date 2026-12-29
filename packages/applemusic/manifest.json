@@ -1,16 +1,16 @@
 {
   "package_id": "org.openkara.applemusic-quickjs",
   "source_id": "applemusic",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "minimum_host_version": "0.21.0",
   "protocol": {
     "majors": [
       2
     ],
-    "minor": 4
+    "minor": 5
   },
   "name": "Apple Music",
-  "description": "Search Apple Music, browse charts and your library, favorites, recommendations and similar tracks, read synced lyrics, and play or import unencrypted uploads.",
+  "description": "Search Apple Music, browse charts and your library, favorites, recommendations and similar tracks, read synced lyrics, and play or import member audio with a native Apple account or unencrypted uploads directly.",
   "license": "AGPL-3.0-only",
   "capabilities": [
     "search",
@@ -20,6 +20,7 @@
     "track_details",
     "preview",
     "import",
+    "offline",
     "lyrics",
     "similar_tracks",
     "like_tracks"
@@ -41,7 +42,6 @@
   "requires_authentication": [
     "liked_tracks",
     "tracks.like",
-    "media.resolve",
     "similar_tracks",
     "lyrics.get"
   ],
@@ -50,6 +50,7 @@
     "https://api.music.apple.com",
     "https://amp-api.music.apple.com",
     "https://play.music.apple.com",
+    "https://universal-activity-service.itunes.apple.com",
     "https://is1-ssl.mzstatic.com",
     "https://is2-ssl.mzstatic.com",
     "https://is3-ssl.mzstatic.com",
@@ -204,5 +205,9 @@
     "https://cdn-store-036.blobstore.apple.com",
     "https://cdn-store-037.blobstore.apple.com",
     "https://cdn-store-200.blobstore.apple.com"
+  ],
+  "optional_capabilities": [
+    "native_media:apple",
+    "playback_events"
   ]
 }
