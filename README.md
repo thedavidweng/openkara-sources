@@ -8,6 +8,7 @@ To write a source of your own, start from [openkara-source-template](https://git
 
 | Source | Needs a sign-in for | Lyrics | OpenKara |
 | --- | --- | --- | --- |
+| [Apple Music Catalog](packages/applemusic) | no sign-in, catalog only | local export only | 0.21+ |
 | [NetEase Cloud Music](packages/netease) | everything but lyrics | word-timed or LRC | 0.19+ |
 | [QQ Music](packages/qqmusic) | playlists, playback | word-timed or LRC | 0.21+ |
 | [KuGou Music](packages/kugou) | playback | word-timed | 0.21+ |
