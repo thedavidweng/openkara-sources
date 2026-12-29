@@ -217,3 +217,17 @@ test("a released version cannot change", async () => {
   assert.equal(addVersion(listed, manifest, Buffer.from("a"), "https://example.org/a"), listed);
   assert.throws(() => addVersion(listed, manifest, Buffer.from("b"), "https://example.org/a"), /Raise "version"/);
 });
+
+test("protocol 2.5 native_media capabilities, optional_capabilities, and minimum_minor are emitted", async (t) => {
+  const dir = changed(t, {
+    protocol: { majors: [2], minor: 5, minimum_minor: 5 },
+    capabilities: ["search", "native_media:itunes"],
+    optional_capabilities: ["playback_events"],
+  });
+  const { manifest } = await loadSource(dir);
+  const reg = addVersion(emptyRegistry(manifest, "https://example.org"), manifest, Buffer.from("archive"), "https://example.org/a.tgz");
+  const ver = reg.packages[0].versions[0];
+  assert.equal(ver.protocol_minimum_minor, 5);
+  assert.deepEqual(ver.capabilities, ["search", "native_media:itunes"]);
+  assert.deepEqual(ver.optional_capabilities, ["playback_events"]);
+});

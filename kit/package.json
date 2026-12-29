@@ -1,6 +1,6 @@
 {
   "name": "openkara-source-kit",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "Write, run, test and release Streaming Sources for OpenKara.",
   "license": "MIT",
   "repository": {
