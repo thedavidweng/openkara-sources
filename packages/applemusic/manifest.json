@@ -1,0 +1,15 @@
+{
+  "package_id": "org.openkara.applemusic-quickjs",
+  "source_id": "applemusic",
+  "version": "0.1.0",
+  "minimum_host_version": "0.21.0",
+  "protocol": { "majors": [2], "minor": 2 },
+  "name": "Apple Music Catalog",
+  "description": "Search the US catalog or paste an Apple Music song or album link. Catalog only, without streaming or downloads.",
+  "license": "AGPL-3.0-only",
+  "capabilities": ["search", "track_details"],
+  "authentication": { "flow": "none" },
+  "requires_authentication": [],
+  "resource_origins": ["https://itunes.apple.com", "https://is1-ssl.mzstatic.com", "https://is2-ssl.mzstatic.com", "https://is3-ssl.mzstatic.com", "https://is4-ssl.mzstatic.com", "https://is5-ssl.mzstatic.com"],
+  "media_origins": []
+}

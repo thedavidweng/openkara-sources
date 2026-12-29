@@ -1059,6 +1059,40 @@
           ]
         }
       ]
+    },
+    {
+      "package_id": "org.openkara.applemusic-quickjs",
+      "source_id": "applemusic",
+      "name": "Apple Music Catalog",
+      "description": "Search the US catalog or paste an Apple Music song or album link. Catalog only, without streaming or downloads.",
+      "license": "AGPL-3.0-only",
+      "versions": [
+        {
+          "version": "0.1.0",
+          "protocol_majors": [
+            2
+          ],
+          "minimum_host_version": "0.21.0",
+          "size": 15374,
+          "integrity": "sha512-FdxfiBvpgxSZ6pNYZU+vhX7hmBccIlkSVsbLYiUGtqLf3vrGTKNHIn01hYnwgABveKqHgdaCsA4z6cS1lIE4yw==",
+          "urls": [
+            "https://github.com/thedavidweng/openkara-sources/releases/download/applemusic-v0.1.0/openkara-source-applemusic-0.1.0.tar.gz"
+          ],
+          "resource_origins": [
+            "https://itunes.apple.com",
+            "https://is1-ssl.mzstatic.com",
+            "https://is2-ssl.mzstatic.com",
+            "https://is3-ssl.mzstatic.com",
+            "https://is4-ssl.mzstatic.com",
+            "https://is5-ssl.mzstatic.com"
+          ],
+          "media_origins": [],
+          "capabilities": [
+            "search",
+            "track_details"
+          ]
+        }
+      ]
     }
   ]
 }
