@@ -24,7 +24,7 @@ const album = { id: "10", type: "albums", attributes: { name: "Album" }, relatio
 const word = '<tt><body><div><p begin="1s" end="3s"><span begin="1s" end="2s">A</span></p></div></body></tt>';
 const line = '<tt><body><div><p begin="1s" end="3s">B</p></div></body></tt>';
 const data = (...items) => ({ body: { data: items } });
-let timing = "word", plainText = "", status = 0, tokenRequests = 0;
+let timing = "word", plainText = "", status = 0, socialStatus = 0, tokenRequests = 0;
 const writes = [];
 
 function respond({ url, headers, method, body }) {
@@ -104,7 +104,7 @@ function respond({ url, headers, method, body }) {
   }
   switch (pathname) {
     case "/v1/me/storefront": return data({ id: "jp", attributes: { defaultLanguageTag: "ja" } });
-    case "/v1/me/social-profile": return data({ id: "social-1", type: "social-profiles", attributes: { name: "Example Listener" } });
+    case "/v1/me/social-profile": return socialStatus ? { status: socialStatus } : data({ id: "social-1", type: "social-profiles", attributes: { name: "Example Listener" } });
     case "/v1/catalog/us/search":
       assert.equal(params.get("term"), "a & b");
       return { body: { results: { songs: { data: [song], next: "/v1/catalog/us/search?offset=25" } } } };
@@ -241,6 +241,13 @@ assert.equal(regional.refusal.message, "Not available in your region.");
 
 await call("auth.sign_out");
 await assert.rejects(getLyrics(), { code: "authentication_required" });
+socialStatus = 404;
+const fallbackSignIn = await call("auth.start");
+const fallback = await call("auth.complete", { challenge: fallbackSignIn.challenge, credentials: { "media-user-token": encodedUserToken } });
+assert.equal(fallback.session.account.display_name, "Apple Music · JP");
+assert.match(fallback.session.account.id, /^[0-9a-f]{64}$/);
+await call("auth.sign_out");
+socialStatus = 0;
 await call("session.restore", { credentials });
 status = 429;
 await assert.rejects(call("playlists"), { code: "rate_limited" });

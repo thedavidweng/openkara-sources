@@ -1073,8 +1073,8 @@
             2
           ],
           "minimum_host_version": "0.21.0",
-          "size": 33469,
-          "integrity": "sha512-yw26EfC/BpPbljw2dfA4q35ZcpAVA7H48B9rmoHLV2e/0u/oc6cx+oAv8gUOEKF4aXNiIawNsZ0Ef6G4dwCz6Q==",
+          "size": 33470,
+          "integrity": "sha512-6ntBIFsOS/53yniKYbdU1sNOsc1uMoOUqsBTqpctTqIABqc7fzeGgYeAfCTRAkVE7L5FmFSRtnrR0oM1KEVSpQ==",
           "urls": [
             "https://github.com/thedavidweng/openkara-sources/releases/download/applemusic-v0.3.0/openkara-source-applemusic-0.3.0.tar.gz"
           ],

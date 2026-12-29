@@ -159,7 +159,7 @@ export default defineSource(manifest, {
       try {
         social = (await api("me/social-profile", {}, { credentials: accountCredentials })).data?.[0];
       } catch (error) {
-        if (error?.code !== "not_found") throw error;
+        if (error?.code === "cancelled") throw error;
       }
       const socialId = typeof social?.id === "string" && /^[\w.-]{3,128}$/.test(social.id) ? social.id : null;
       const display = typeof social?.attributes?.name === "string" && social.attributes.name.trim().length > 0 && social.attributes.name.trim().length <= 80
