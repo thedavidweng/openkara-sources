@@ -4,7 +4,7 @@
 
 import { artwork, defineSource, fail, mediaUrls, numberFrom, refuse, session } from "openkara-source-kit";
 import manifest from "../manifest.json" with { type: "json" };
-import { REFERER, call, musicu, token, verify } from "./api.mjs";
+import { REFERER, call, musicu, searchComm, token, verify } from "./api.mjs";
 import { lyricsFrom } from "./lyrics.mjs";
 
 const SEARCH_PAGE = 30;
@@ -60,19 +60,37 @@ async function details(ids) {
   return new Map((await Promise.all(batches.map(detailBatch))).flat());
 }
 
+// The few songs that QQ Music suggests for a text.
+async function suggested(query) {
+  const { data } = await call(
+    `https://c.y.qq.com/splcloud/fcgi-bin/smartbox_new.fcg?format=json&inCharset=utf-8&platform=yqq&needNewCode=0&key=${encodeURIComponent(query)}`,
+  );
+  const found = await details((data?.song?.itemlist ?? []).map((song) => song.mid));
+  return toTracks([...found.values()]);
+}
+
 export default defineSource(manifest, {
   signIn: { verify },
 
   async search({ query, cursor }) {
     const offset = numberFrom(cursor, 0);
-    const { data } = await call(
-      "https://c.y.qq.com/soso/fcgi-bin/client_search_cp?ct=24&qqmusic_ver=1298&remoteplace=txt.yqq.top" +
-        "&t=0&aggr=0&cr=1&catZhida=0&lossless=0&flag_qc=0" +
-        `&p=${offset / SEARCH_PAGE + 1}&n=${SEARCH_PAGE}&w=${encodeURIComponent(query)}&format=json&g_tk=${token()}`,
-    );
-    const { list, totalnum } = data.song;
-    const next = offset + SEARCH_PAGE;
-    return { items: toTracks(list), next_cursor: list.length > 0 && next < totalnum ? String(next) : null };
+    const { req_0: found } = await musicu({
+      comm: searchComm(),
+      req_0: {
+        module: "music.search.SearchCgiService",
+        method: "DoSearchForQQMusicDesktop",
+        param: { query, search_type: 0, num_per_page: SEARCH_PAGE, page_num: offset / SEARCH_PAGE + 1 },
+      },
+    });
+    const { body, meta } = found.data ?? {};
+    // QQ Music refuses most searches without a sign-in, but still answers suggestions.
+    if (found.code !== 0 || meta.is_filter < 0) {
+      const items = offset === 0 ? await suggested(query) : [];
+      if (items.length === 0) fail("rate_limited", "QQ Music refused the search. Sign in or try again later.");
+      return { items, next_cursor: null };
+    }
+    const { list } = body.song;
+    return { items: toTracks(list), next_cursor: list.length > 0 && meta.nextpage > 0 ? String(offset + SEARCH_PAGE) : null };
   },
 
   async playlists({ cursor }) {
