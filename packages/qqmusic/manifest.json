@@ -1,13 +1,13 @@
 {
   "package_id": "org.openkara.qqmusic-quickjs",
   "source_id": "qqmusic",
-  "version": "1.1.2",
+  "version": "1.2.1",
   "minimum_host_version": "0.21.0",
   "protocol": {
     "majors": [
       2
     ],
-    "minor": 2
+    "minor": 6
   },
   "name": "QQ Music",
   "description": "Search QQ Music and your playlists, and preview or import full-length tracks you are permitted to play.",

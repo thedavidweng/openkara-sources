@@ -7,8 +7,8 @@ import { loadSource } from "openkara-source-kit/testing";
 const HASH = "B3A52A7A958BF0AED0EBFBA2E9A818B7";
 const ID = `${HASH}_32100650_j410q60`;
 const COVER = "http://imge.kugou.com/stdmusic/{size}/20230920/1.jpg";
-const found = { FileHash: HASH, MixSongID: "32100650", EMixSongID: "j410q60", SongName: "晴天", Singers: [{ name: "周杰伦" }], AlbumName: "叶惠美", Duration: 269, Image: COVER };
-const rights = { hash: HASH, name: "周杰伦 - 晴天", singername: "周杰伦", albumname: "叶惠美", info: { duration: 269000, image: COVER } };
+const found = { FileHash: HASH, MixSongID: "32100650", EMixSongID: "j410q60", SongName: "晴天", Singers: [{ name: "周杰伦" }], AlbumName: "叶惠美", Duration: 269, Image: COVER, trans_param: { language: "国语" } };
+const rights = { hash: HASH, name: "周杰伦 - 晴天", singername: "周杰伦", albumname: "叶惠美", info: { duration: 269000, image: COVER }, trans_param: { language: "国语" } };
 
 const KRC = `[ti:晴天]
 [0,2250]<0,160,0>晴<160,160,0>天<320,160,0> <480,160,0>-<640,160,0> <800,160,0>周杰伦
@@ -41,6 +41,7 @@ const page = await call("search", { query: "晴天", cursor: null });
 assert.equal(page.items.length, 1, "a song the player has no id for is dropped");
 assert.equal(page.items[0].id, ID);
 assert.equal(page.items[0].artwork.url, "https://imge.kugou.com/stdmusic/480/20230920/1.jpg");
+assert.deepEqual(page.items[0].languages, ["zh"]);
 assert.equal(page.next_cursor, "2");
 assert.equal((await call("search", { query: "晴天", cursor: "3" })).next_cursor, null);
 await denied("search", { query: "晴天", cursor: "x" }, "invalid_cursor");

@@ -9,7 +9,7 @@ import { gzipSync } from "fflate";
 import { writeTar } from "./tar.mjs";
 
 const ENTRY = "dist/entry.mjs";
-const PROTOCOL_MINOR = 5;
+const PROTOCOL_MINOR = 6;
 const MAX_ARCHIVE_BYTES = 32 * 1024 * 1024;
 const PACKED = ["src/**/*", "LICENSE", "LICENSES/*", "NOTICE", "README.md", "SOURCES.md"];
 // Each capability and the method that carries it out.
