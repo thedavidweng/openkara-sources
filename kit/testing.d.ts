@@ -18,5 +18,7 @@ export declare function loadSource(
   dir?: string,
   options?: {
     respond?(request: { url: string; method: string; headers: Record<string, string>; body?: Buffer }): Exchange | Promise<Exchange>;
+    /** The capabilities the simulated host offers in the describe handshake, e.g. ["native_media:apple"]. */
+    hostCapabilities?: string[];
   },
 ): Promise<LoadedSource>;

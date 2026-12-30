@@ -79,7 +79,7 @@ async function overNetwork({ url, method, headers, body }) {
  * `{status, headers, setCookies, body}`: all optional, and an object as the
  * body is sent as JSON.
  */
-export async function loadSource(dir = ".", { respond } = {}) {
+export async function loadSource(dir = ".", { respond, hostCapabilities = [] } = {}) {
   const manifest = readManifest(dir);
   const origins = new Set([...manifest.resource_origins, ...manifest.media_origins]);
   const code = await bundle(dir, manifest, { format: "iife", globalName: "exported", footer: { js: "exported.default" } });
@@ -101,7 +101,7 @@ export async function loadSource(dir = ".", { respond } = {}) {
     jar.store(url, setCookies);
     if (status >= 300 && status < 400 && headers.location) {
       const next = new URL(headers.location, url);
-      const { cookie: _, authorization: __, ...kept } = own;
+      const { cookie: _, authorization: __, "music-user-token": ___, ...kept } = own;
       const asGet = status === 303 || ((status === 301 || status === 302) && request.method === "POST");
       return send({ url: next.href, method: asGet ? "GET" : request.method, body: asGet ? undefined : request.body, headers: next.origin === url.origin ? own : kept }, hops + 1);
     }
@@ -147,6 +147,9 @@ export async function loadSource(dir = ".", { respond } = {}) {
 
   const source = vm.runInContext(code, context, { filename: `${manifest.source_id}.mjs` });
   checkMethods(manifest, source);
+  if (typeof source.describe === "function") {
+    source.describe({ protocol_majors: [2], protocol_minor: 5, host_version: "test", host_capabilities: hostCapabilities });
+  }
   return {
     manifest,
     /** Calls a protocol method. Params and the result pass through JSON, as in OpenKara. */
