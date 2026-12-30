@@ -12,6 +12,11 @@
 - File used: `index.js`, for the lyrics request, the QRC layout, and the QRC decryption tables and keys
 - License: AGPL-3.0. `src/qrc.mjs` is a separate implementation on 32-bit integers that uses its tables.
 
+- Repository: `LittlePandaVVV/mygo-music-qqmusic-plugin`
+- Commit: `0574ae0c4f70f8bd3698c68778cc5b88a1bda56f`
+- File used: `index.js`, for the search request, its sign-in fields and the suggestion request
+- License: AGPL-3.0
+
 ## Shipped dependency
 
 - `fflate@0.8.4` (MIT, `LICENSES/fflate-MIT.txt`), bundled into `dist/entry.mjs` to unpack QRC lyrics.

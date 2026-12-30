@@ -15,9 +15,18 @@ function tokenOf(credentials) {
 }
 export const token = () => tokenOf(session.credentials);
 
+const loginType = (key) => (key.startsWith("W_X") ? 1 : 2); // WeChat or QQ
+
 function cookieOf({ uin, qm_keyst: key }) {
-  const loginType = key.startsWith("W_X") ? 1 : 2; // WeChat or QQ
-  return `uin=${uin}; qm_keyst=${key}; qqmusic_key=${key}; tmeLoginType=${loginType}`;
+  return `uin=${uin}; qm_keyst=${key}; qqmusic_key=${key}; tmeLoginType=${loginType(key)}`;
+}
+
+// Search reads the sign-in from the request, not from the cookies.
+export function searchComm() {
+  if (!session.credentials) return { ct: 11, cv: 0, uin: "0" };
+  const { id } = session.account;
+  const key = session.credentials.qm_keyst;
+  return { ct: 11, cv: 0, uin: id, qq: id, authst: key, tmeLoginType: loginType(key) };
 }
 
 export function call(url, { body, credentials = session.credentials } = {}) {

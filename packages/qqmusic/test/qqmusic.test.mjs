@@ -16,6 +16,8 @@ let totalSize; // size the CDN reports for the next ranged media GET
 let lyrics; // what the next lyrics call answers
 let profileCookie; // cookie header of the last sign-in check
 let nick = "Listener";
+let refused = false; // whether QQ Music refuses searches
+let asked; // the last search request
 const requested = [];
 function respond({ url, body, headers }) {
   requested.push(url);
@@ -24,8 +26,15 @@ function respond({ url, body, headers }) {
     profileCookie = headers.cookie;
     return { body: { code: 0, data: { creator: { nick } } } };
   }
-  if (url.includes("client_search_cp")) return { body: { data: { song: { list: [song, { songmid: "", songname: "x", singer: [] }], totalnum: 90 } } } };
+  if (url.includes("smartbox_new")) return { body: { code: 0, data: { song: { itemlist: [{ mid: info.mid }] } } } };
   const req = JSON.parse(body);
+  if (req.req_0?.method === "DoSearchForQQMusicDesktop") {
+    asked = req;
+    if (refused) return { body: { code: 0, req_0: { code: 2001, data: { body: { song: { list: [] } }, meta: { is_filter: -12 } } } } };
+    const page = req.req_0.param.page_num;
+    const list = [{ ...info, language: 0 }, { mid: "", name: "x", singer: [] }];
+    return { body: { code: 0, req_0: { code: 0, data: { body: { song: { list } }, meta: { nextpage: page < 3 ? page + 1 : -1, is_filter: 0 } } } } };
+  }
   if (req.req_0?.method === "GetPlayLyricInfo") return { body: { code: 0, req_0: { code: 0, data: lyrics } } };
   if (req.req_0) return { body: { code: 0, req_0: { data: vkey } } };
   const t0 = req.t0.param.song_mid === info.mid ? { code: 0, data: { track_info: info } } : { code: 404, data: { track_info: { mid: "" } } };
@@ -41,7 +50,13 @@ assert.equal(page.items[0].artwork.url, "https://y.gtimg.cn/music/photo_new/T002
 assert.deepEqual(page.items[0].languages, ["zh"]);
 assert.equal(page.next_cursor, "30");
 assert.equal((await run("search", { query: "晴天", cursor: "60" })).next_cursor, null);
-assert.ok(requested.at(-1).includes("&p=3&"));
+assert.equal(asked.req_0.param.page_num, 3);
+assert.equal(asked.comm.uin, "0");
+refused = true;
+const suggestions = await run("search", { query: "晴天", cursor: null });
+assert.deepEqual([suggestions.items.map((track) => track.id), suggestions.next_cursor], [[info.mid], null]);
+await denied("search", { query: "晴天", cursor: "30" }, "rate_limited");
+refused = false;
 await denied("search", { query: "晴天", cursor: "x" }, "invalid_cursor");
 
 const got = await run("tracks.get", { track_ids: [info.mid, info.mid] });
@@ -78,6 +93,8 @@ await denied("lyrics.get", { track_id: "../x" }, "invalid_request");
 
 await denied("media.resolve", { track_id: info.mid, purpose: "preview" }, "authentication_required");
 await run("session.restore", { credentials: { uin: "o0123456", qm_keyst: "Q_H_L_key" } });
+await run("search", { query: "晴天", cursor: null });
+assert.deepEqual([asked.comm.uin, asked.comm.authst, asked.comm.tmeLoginType], ["123456", "Q_H_L_key", 2]);
 const resolve = (purpose = "import") => run("media.resolve", { track_id: info.mid, purpose });
 const granted = { sip: ["http://aqqmusic.tc.qq.com/"], expiration: 80400, midurlinfo: [{ purl: "" }, { purl: "RS02003Qui1q2u1Zho.mp3?vkey=1" }] };
 

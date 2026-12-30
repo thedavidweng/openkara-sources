@@ -446,6 +446,44 @@
       "license": "AGPL-3.0-only",
       "versions": [
         {
+          "version": "1.2.1",
+          "protocol_majors": [
+            2
+          ],
+          "minimum_host_version": "0.21.0",
+          "size": 30487,
+          "integrity": "sha512-aGOlhPbFKEHKr3o6KDGhGjRNuVGUqnf0wy25PJPVsdKV6KwopTPIYuhtUp87ywqoHys8QtaAavWmUq2HfcV1rg==",
+          "urls": [
+            "https://github.com/thedavidweng/openkara-sources/releases/download/qqmusic-v1.2.1/openkara-source-qqmusic-1.2.1.tar.gz"
+          ],
+          "resource_origins": [
+            "https://c.y.qq.com",
+            "https://c6.y.qq.com",
+            "https://u.y.qq.com",
+            "https://y.gtimg.cn",
+            "https://qpic.y.qq.com"
+          ],
+          "media_origins": [
+            "https://ws.stream.qqmusic.qq.com",
+            "https://ws6.stream.qqmusic.qq.com",
+            "https://dl.stream.qqmusic.qq.com",
+            "https://isure.stream.qqmusic.qq.com",
+            "https://isure6.stream.qqmusic.qq.com",
+            "https://sjy.stream.qqmusic.qq.com",
+            "https://sjy6.stream.qqmusic.qq.com",
+            "https://aqqmusic.tc.qq.com"
+          ],
+          "capabilities": [
+            "search",
+            "playlists",
+            "playlist_tracks",
+            "track_details",
+            "preview",
+            "import",
+            "lyrics"
+          ]
+        },
+        {
           "version": "1.2.0",
           "protocol_majors": [
             2
