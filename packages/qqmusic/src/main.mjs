@@ -21,10 +21,14 @@ const QUALITIES = [
 
 const guid = String(1e9 + (openkara.crypto.randomBytes(4).reduce((n, byte) => n * 256 + byte, 0) % 9e9));
 
+// Other codes mean another language or no singing at all.
+const LANGUAGES = { 0: "zh", 1: "yue", 2: "nan", 3: "ja", 4: "ko", 5: "en", 6: "fr", 10: "de", 11: "ru", 12: "hi", 13: "th", 16: "es", 18: "pt", 19: "it", 24: "vi" };
+
 // Search results use flat songmid/songname keys; details and playlist items
 // use mid/name with a nested album.
 function toTrack(song) {
   const album = song.albummid || song.album?.mid;
+  const language = LANGUAGES[song.language];
   return {
     id: song.songmid || song.mid,
     title: song.songname || song.name,
@@ -33,6 +37,7 @@ function toTrack(song) {
     duration_ms: song.interval ? song.interval * 1000 : null,
     artwork: album ? artwork(`https://y.gtimg.cn/music/photo_new/T002R300x300M000${album}.jpg`) : null,
     refusal: null,
+    ...(language && { languages: [language] }),
   };
 }
 const toTracks = (songs) => songs.map(toTrack).filter((track) => track.id && track.title);

@@ -8,7 +8,7 @@ import { loadSource } from "openkara-source-kit/testing";
 const QRC =
   "E61D5133E13F0F0BB28689112D1CBDBEF5623AC1FB75E50311BBC228B6615CEDB14CE2C999A91CF89D1D81ED4245AF87A816EC90F4F1D2AAFB8FAECE7853DC0188CA1393DEC744770C64BD9EE4051F9D6D18B49F75D8468AD473788908190841A26844094C7E3BAE7DDF3E708347C5894A60F5F2F3CAC0BD3ADBA7042182B2BCF264B12856669F037F072FA155EB0DD69635BD2EB8530C7DB065F4DC789D710807D135E1DC901F1D7DA2C2A51084A04BB03A3AA368A51B8B869F5177B41B8DE00C3ED1E13318A4B85E1A5C921E9C2ABBF0239A6C3832E43736FD5C2A3AB76D04FD42201488304A138FC711A2F22E8B288FD776785364DA214A2ECCFE3C196005925350B4B3AA6C4C05DC859F8182D7EDBD95ECC52A7E936A9A4026BFCE54CD1D79A6F3E6351673FDC109910D83267CF9";
 
-const song = { songmid: "0039MnYb0qxYhV", songname: "晴天", albummid: "000MkMni19ClKG", albumname: "叶惠美", interval: 269, singer: [{ name: "周杰伦" }] };
+const song = { songmid: "0039MnYb0qxYhV", songname: "晴天", albummid: "000MkMni19ClKG", albumname: "叶惠美", interval: 269, language: 0, singer: [{ name: "周杰伦" }] };
 const info = { mid: song.songmid, name: "晴天", interval: 269, singer: song.singer, album: { mid: song.albummid, name: "叶惠美" }, file: { media_mid: "003Qui1q2u1Zho", size_320mp3: 10792943, size_128mp3: 4317292 } };
 
 let vkey; // what the next vkey call answers
@@ -38,6 +38,7 @@ const denied = (method, params, code) => assert.rejects(run(method, params), { c
 const page = await run("search", { query: "晴天", cursor: null });
 assert.equal(page.items.length, 1, "items without an id are dropped");
 assert.equal(page.items[0].artwork.url, "https://y.gtimg.cn/music/photo_new/T002R300x300M000000MkMni19ClKG.jpg");
+assert.deepEqual(page.items[0].languages, ["zh"]);
 assert.equal(page.next_cursor, "30");
 assert.equal((await run("search", { query: "晴天", cursor: "60" })).next_cursor, null);
 assert.ok(requested.at(-1).includes("&p=3&"));
@@ -45,6 +46,7 @@ await denied("search", { query: "晴天", cursor: "x" }, "invalid_cursor");
 
 const got = await run("tracks.get", { track_ids: [info.mid, info.mid] });
 assert.deepEqual(got.items.map((track) => track.id), [info.mid]);
+assert.ok(!("languages" in got.items[0]), "a song without a known language says nothing");
 assert.deepEqual((await run("tracks.get", { track_ids: ["missing"] })).missing_ids, ["missing"]);
 await denied("playlists", { cursor: null }, "authentication_required");
 

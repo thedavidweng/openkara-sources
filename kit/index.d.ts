@@ -34,6 +34,8 @@ export interface Track {
   release_year?: number;
   singers?: number;
   liked?: boolean;
+  /** BCP 47 codes of the languages the song is sung in, main one first. */
+  languages?: string[];
 }
 
 export interface Playlist {

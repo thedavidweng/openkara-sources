@@ -40,7 +40,7 @@ function changed(t, change) {
 test("describe reports the manifest, and the session without its credentials", async () => {
   const { call } = await load();
   const described = await call("describe", { protocol_majors: [2], host_version: "0.29.0" });
-  assert.deepEqual(described.protocol, { major: 2, minor: 5 });
+  assert.deepEqual(described.protocol, { major: 2, minor: 6 });
   assert.equal(described.package_version, "1.2.0");
   assert.deepEqual(described.session, { state: "signed_out", account: null, offline: null });
   await assert.rejects(call("describe", { protocol_majors: [3] }), { code: "incompatible_plugin" });

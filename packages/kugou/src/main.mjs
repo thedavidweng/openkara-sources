@@ -18,6 +18,15 @@ function parseId(id) {
 
 const cover = (url) => artwork(url?.replace("{size}", "480"));
 
+const LANGUAGES = {
+  国语: "zh", 粤语: "yue", 闽南语: "nan", 日语: "ja", 韩语: "ko", 英语: "en", 法语: "fr", 德语: "de",
+  俄语: "ru", 泰语: "th", 西班牙语: "es", 葡萄牙语: "pt", 意大利语: "it", 越南语: "vi",
+};
+function languages(song) {
+  const code = LANGUAGES[song.trans_param?.language];
+  return code && { languages: [code] };
+}
+
 const fromSearch = (song) => ({
   id: `${song.FileHash}_${song.MixSongID}_${song.EMixSongID}`,
   title: song.SongName,
@@ -26,6 +35,7 @@ const fromSearch = (song) => ({
   duration_ms: song.Duration ? song.Duration * 1000 : null,
   artwork: cover(song.Image),
   refusal: null,
+  ...languages(song),
 });
 
 // Details name a song "artist - title".
@@ -39,6 +49,7 @@ function fromDetails(id, song) {
     duration_ms: song.info.duration || null,
     artwork: cover(song.info.image),
     refusal: null,
+    ...languages(song),
   };
 }
 
