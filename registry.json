@@ -446,6 +446,44 @@
       "license": "AGPL-3.0-only",
       "versions": [
         {
+          "version": "1.2.0",
+          "protocol_majors": [
+            2
+          ],
+          "minimum_host_version": "0.21.0",
+          "size": 28994,
+          "integrity": "sha512-FAPhY8ygm7lgEMLg8Te2qr9k3F2woK/73a1gWzURnaYujjzn+DXvMGSHpZl+XvmMgypfbMnXOOF58ULc6MZEwg==",
+          "urls": [
+            "https://github.com/thedavidweng/openkara-sources/releases/download/qqmusic-v1.2.0/openkara-source-qqmusic-1.2.0.tar.gz"
+          ],
+          "resource_origins": [
+            "https://c.y.qq.com",
+            "https://c6.y.qq.com",
+            "https://u.y.qq.com",
+            "https://y.gtimg.cn",
+            "https://qpic.y.qq.com"
+          ],
+          "media_origins": [
+            "https://ws.stream.qqmusic.qq.com",
+            "https://ws6.stream.qqmusic.qq.com",
+            "https://dl.stream.qqmusic.qq.com",
+            "https://isure.stream.qqmusic.qq.com",
+            "https://isure6.stream.qqmusic.qq.com",
+            "https://sjy.stream.qqmusic.qq.com",
+            "https://sjy6.stream.qqmusic.qq.com",
+            "https://aqqmusic.tc.qq.com"
+          ],
+          "capabilities": [
+            "search",
+            "playlists",
+            "playlist_tracks",
+            "track_details",
+            "preview",
+            "import",
+            "lyrics"
+          ]
+        },
+        {
           "version": "1.1.1",
           "protocol_majors": [
             2
@@ -992,6 +1030,39 @@
       "description": "Search KuGou Music with word-timed lyrics, and preview or import full-length tracks you are permitted to play.",
       "license": "AGPL-3.0-only",
       "versions": [
+        {
+          "version": "1.1.0",
+          "protocol_majors": [
+            2
+          ],
+          "minimum_host_version": "0.21.0",
+          "size": 24526,
+          "integrity": "sha512-43kRZZ8S9c2SRkOL0Q1o2Pu6i4rzYN0KSqJCoCo70cUn0uP9Cc3QLo2uN4le3LWlV4vvDYQ4IiK5OiTH0EqLxA==",
+          "urls": [
+            "https://github.com/thedavidweng/openkara-sources/releases/download/kugou-v1.1.0/openkara-source-kugou-1.1.0.tar.gz"
+          ],
+          "resource_origins": [
+            "https://complexsearch.kugou.com",
+            "https://gateway.kugou.com",
+            "https://wwwapi.kugou.com",
+            "https://lyrics.kugou.com",
+            "https://imge.kugou.com",
+            "https://singerimg.kugou.com"
+          ],
+          "media_origins": [
+            "https://webfs.kugou.com",
+            "https://webfs.tx.kugou.com",
+            "https://sharefs.kugou.com",
+            "https://sharefs.tx.kugou.com"
+          ],
+          "capabilities": [
+            "search",
+            "track_details",
+            "preview",
+            "import",
+            "lyrics"
+          ]
+        },
         {
           "version": "1.0.1",
           "protocol_majors": [
