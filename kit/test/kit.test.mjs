@@ -163,10 +163,11 @@ test("the sandbox has only the language and openkara", async (t) => {
 
 test("cookies are kept, and a redirect cannot leave the declared origins", async (t) => {
   const dir = changed(t, { capabilities: ["search"], authentication: { flow: "none" }, requires_authentication: [] });
-  writeFileSync(join(dir, "src/main.mjs"), `export default { search: ({ query }) => openkara.request({ url: query, headers: { Cookie: "own=1" } }) };`);
+  writeFileSync(join(dir, "src/main.mjs"), `export default { search: ({ query }) => openkara.request({ url: query, headers: { Cookie: "own=1", "Music-User-Token": "fixture" } }) };`);
   const seen = [];
   const { call } = await loadSource(dir, {
     respond({ url, headers }) {
+      assert.equal(headers["music-user-token"], url.startsWith("https://img.") ? undefined : "fixture");
       seen.push(`${new URL(url).host} ${headers.cookie ?? "-"}`);
       if (url.endsWith("/in")) return { status: 302, headers: { location: "https://img.example.org/a" }, setCookies: ["s=1; Domain=.example.org; Path=/"] };
       if (url.endsWith("/out")) return { status: 302, headers: { location: "https://other.example.org/a" } };
@@ -216,4 +217,18 @@ test("a released version cannot change", async () => {
   const listed = addVersion(emptyRegistry(manifest, "https://example.org"), manifest, Buffer.from("a"), "https://example.org/a");
   assert.equal(addVersion(listed, manifest, Buffer.from("a"), "https://example.org/a"), listed);
   assert.throws(() => addVersion(listed, manifest, Buffer.from("b"), "https://example.org/a"), /Raise "version"/);
+});
+
+test("protocol 2.5 native_media capabilities, optional_capabilities, and minimum_minor are emitted", async (t) => {
+  const dir = changed(t, {
+    protocol: { majors: [2], minor: 5, minimum_minor: 5 },
+    capabilities: ["search", "native_media:itunes"],
+    optional_capabilities: ["playback_events"],
+  });
+  const { manifest } = await loadSource(dir);
+  const reg = addVersion(emptyRegistry(manifest, "https://example.org"), manifest, Buffer.from("archive"), "https://example.org/a.tgz");
+  const ver = reg.packages[0].versions[0];
+  assert.equal(ver.protocol_minimum_minor, 5);
+  assert.deepEqual(ver.capabilities, ["search", "native_media:itunes"]);
+  assert.deepEqual(ver.optional_capabilities, ["playback_events"]);
 });

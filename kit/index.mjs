@@ -9,6 +9,19 @@ let epoch = 0; // changes with the session, so late replies can tell
 /** Who is signed in. `credentials` are the ones the host keeps in the keychain. */
 export const session = { state: "signed_out", account: null, offline: null, credentials: null };
 
+/**
+ * What the host running this source offers, from the describe handshake:
+ * `capabilities` lists core capabilities and registered native media backends
+ * as "native_media:<backend>". Sources that can fall back should check before
+ * returning native media or calling optional methods.
+ */
+export const host = { capabilities: [], minor: 0 };
+
+/** Whether the host supports a capability such as "native_media:apple". */
+export function hostSupports(capability) {
+  return host.capabilities.includes(capability);
+}
+
 /** Ends the call with a protocol error code. The message only reaches the log. */
 export function fail(code, message = code.replaceAll("_", " ")) {
   const error = new Error(message);
@@ -26,6 +39,8 @@ const publicSession = () => ({ state: session.state, account: session.account, o
 function describe(params) {
   const majors = params?.protocol_majors;
   if (majors && !majors.includes(2)) fail("incompatible_plugin");
+  host.capabilities = Array.isArray(params?.host_capabilities) ? params.host_capabilities.filter((c) => typeof c === "string") : [];
+  host.minor = typeof params?.protocol_minor === "number" ? params.protocol_minor : 0;
   const { protocol, package_id, source_id, version, name, description, capabilities, authentication, requires_authentication } = manifest;
   return {
     protocol: { major: 2, minor: protocol.minor },
