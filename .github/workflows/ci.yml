@@ -20,13 +20,23 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 2 # The PR merge commit and its exact base parent.
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24.22.1
       - run: npm ci
       - run: npm test
-      - name: Check that registry.json lists what the packages build to
-        run: npm run registry -- --check
+      - name: Check built packages and changed registry downloads
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          REGISTRY_GITHUB_TOKEN: ${{ github.event_name == 'pull_request' && github.token || '' }} # Existing contents:read; metadata API only.
+        run: |
+          if [[ -n "$BASE_SHA" ]]; then
+            git show "${BASE_SHA}:registry.json" > "$RUNNER_TEMP/registry-base.json"
+            npm run registry -- --check --base "$RUNNER_TEMP/registry-base.json"
+          else
+            npm run registry -- --check
+          fi
 
   # OpenKara reads registry.json from main, so a version listed there has to
   # have its release right after the merge.

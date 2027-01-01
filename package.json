@@ -7,7 +7,7 @@
     "kit"
   ],
   "scripts": {
-    "test": "node --test \"kit/test/*.test.mjs\" \"packages/*/test/*.test.mjs\"",
+    "test": "node --test \"scripts/*.test.mjs\" \"kit/test/*.test.mjs\" \"packages/*/test/*.test.mjs\"",
     "registry": "node scripts/registry.mjs"
   },
   "devDependencies": {
