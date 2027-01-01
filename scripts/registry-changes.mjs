@@ -15,7 +15,7 @@ function* versions(registry) {
   }
 }
 
-async function checkArchive(source, entry, built, request) {
+async function checkArchive(source, entry, built, request, token) {
   const { version, urls, size, integrity } = entry;
   if (!/^[a-z][a-z0-9_-]{0,63}$/.test(source) || !/^\d+\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?$/.test(version)) {
     throw new Error("invalid source ID or version");
@@ -28,7 +28,11 @@ async function checkArchive(source, entry, built, request) {
   for (const url of urls) {
     const releaseTag = tags.find((candidate) => url === `${RELEASES}/${candidate}/${name}`);
     if (!releaseTag) throw new Error("expected this repository's canonical release asset URL");
-    const get = (path) => request(`${API}/${path}`, { redirect: "error", signal: AbortSignal.timeout(30_000) });
+    const get = (path) => request(`${API}/${path}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      redirect: "error",
+      signal: AbortSignal.timeout(30_000),
+    });
     const response = await get(`releases/tags/${releaseTag}`);
     if (response.status === 404 && releaseTag === tag && isDeepStrictEqual(entry, built)) {
       // Only the freshly generated (not the PR-supplied) entry can be published after merge.
@@ -48,7 +52,8 @@ async function checkArchive(source, entry, built, request) {
     if (release.tag_name !== releaseTag || release.draft || asset?.size !== size || !/^sha256:[a-f0-9]{64}$/.test(asset?.digest)) {
       throw new Error("published asset, size or SHA-256 digest does not match the expected release");
     }
-    const download = await request(url, { signal: AbortSignal.timeout(30_000) });
+    // Asset redirects are public; never send the metadata token to the download.
+    const download = await request(url, { signal: AbortSignal.timeout(120_000) });
     if (!download.ok || !download.body) throw new Error(`download: HTTP ${download.status}`);
     const sha256 = createHash("sha256"), sha512 = createHash("sha512");
     let length = 0;
@@ -65,7 +70,7 @@ async function checkArchive(source, entry, built, request) {
 }
 
 /** Only newly listed or changed versions need the PR-time network check; daily still checks all. */
-export async function checkRegistryChanges(base, head, builds, request = fetch) {
+export async function checkRegistryChanges(base, head, builds, { request = fetch, token } = {}) {
   const previous = new Map(Array.from(versions(base), ({ key, entry }) => [key, entry]));
   const fresh = new Map(Array.from(versions(builds), ({ key, entry }) => [key, entry]));
   const seen = new Set();
@@ -75,7 +80,7 @@ export async function checkRegistryChanges(base, head, builds, request = fetch) 
     seen.add(key);
     if (isDeepStrictEqual(previous.get(key), entry)) continue;
     try {
-      await checkArchive(source_id, entry, previous.has(key) ? undefined : fresh.get(key), request);
+      await checkArchive(source_id, entry, previous.has(key) ? undefined : fresh.get(key), request, token);
     } catch (error) {
       throw new Error(`${source_id}@${entry.version}: ${error.message}`, { cause: error });
     }

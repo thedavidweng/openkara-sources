@@ -11,6 +11,9 @@ import { loadSource } from "openkara-source-kit/testing";
 
 const { values: { check, base } } = parseArgs({ options: { check: { type: "boolean" }, base: { type: "string" } } });
 if (base !== undefined && !check) throw new Error("--base requires --check");
+const token = base === undefined ? undefined : process.env.REGISTRY_GITHUB_TOKEN;
+// The read-only token is only needed by the metadata checker, not the source build.
+delete process.env.REGISTRY_GITHUB_TOKEN;
 let builds = { packages: [] };
 const listed = readFileSync("registry.json", "utf8");
 
@@ -32,7 +35,7 @@ const text = `${JSON.stringify(registry, null, 2)}\n`;
 if (check) {
   if (text !== listed) throw new Error("registry.json is out of date. Run npm run registry and commit it.");
   if (base !== undefined) {
-    const count = await checkRegistryChanges(JSON.parse(readFileSync(base, "utf8")), registry, builds);
+    const count = await checkRegistryChanges(JSON.parse(readFileSync(base, "utf8")), registry, builds, { token });
     console.log(`Verified ${count} changed registry version(s).`);
   }
 } else {
